@@ -103,6 +103,36 @@ function extractDatabasePassword(url: string | undefined): string | undefined {
   }
 }
 
+export type MigrationConfig = {
+  databaseUrl: string;
+  migrationsDir: string;
+};
+
+export function loadMigrationConfig(
+  useTestDb: boolean,
+  env: NodeJS.ProcessEnv = process.env,
+): MigrationConfig {
+  const rawMigrationsDir = env['MIGRATIONS_DIR']?.trim() || './apps/api/migrations';
+  const rawUrl = useTestDb ? env['TEST_DATABASE_URL']?.trim() : env['DATABASE_URL']?.trim();
+  if (!rawUrl) {
+    throw new Error(
+      useTestDb
+        ? 'TEST_DATABASE_URL is required for --test migrations'
+        : 'DATABASE_URL is required',
+    );
+  }
+  if (useTestDb) {
+    const dbName = new URL(rawUrl).pathname.replace(/^\/+/, '');
+    if (!dbName.endsWith('_test')) {
+      throw new Error(`Refusing to migrate non-_test database with --test: ${dbName}`);
+    }
+  }
+  return {
+    databaseUrl: rawUrl,
+    migrationsDir: resolveFromRepoRoot(rawMigrationsDir),
+  };
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = rawEnvSchema.parse(env);
   const appOrigins = parsed.APP_ORIGINS.split(',')
