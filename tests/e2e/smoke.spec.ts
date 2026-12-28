@@ -1,10 +1,10 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { STUB_CONTROL_URL, resetE2eState } from './reset-state.js';
 
 const E2E_DIR = path.dirname(fileURLToPath(import.meta.url));
 const SAMPLE_PDF_PATH = path.resolve(E2E_DIR, '../../apps/api/tests/fixtures/sample-valid.pdf');
-const STUB_CONTROL_URL = 'http://127.0.0.1:4199/__control';
 
 const STUB_JOB_GO = {
   public_slug: 'stubbed-go-engineer-example-0001',
@@ -71,6 +71,10 @@ const STUB_JOB_HEALTHY = {
 };
 
 test.describe.serial('Shortlist offline smoke flows', () => {
+  test.beforeAll(async () => {
+    await resetE2eState();
+  });
+
   test('Flow 1: setup, resume redaction preview, prefs, paste JD, apply, and dismissed suppression', async ({
     page,
   }) => {
