@@ -1,3 +1,4 @@
+import { manualJobRequestSchema } from '@shortlist/contracts';
 import express, { type Express } from 'express';
 import type pg from 'pg';
 import type { AppConfig, Logger, SessionValidator } from './core/index.js';
@@ -7,8 +8,33 @@ import {
   createCsrfGuard,
   createErrorHandler,
   createRequestIdMiddleware,
+  createRequireAuth,
   sendError,
 } from './core/index.js';
+import { createApplicationsRouter, createViewsRouter } from './modules/applications/index.js';
+import { createAuthRouter, createAuthService } from './modules/auth/index.js';
+import { createIngestionRouter, createIngestionService } from './modules/ingestion/index.js';
+import {
+  countJobsByScoringStatus,
+  createJobsRouter,
+  getJobById,
+  getJobForScoring,
+  ingestManualJob,
+  isTitleExcluded,
+  listJobsForScoring,
+  markJobScoringFailed,
+  recordJobScore,
+  setJobsScoringError,
+  upsertDiscoveredJob,
+} from './modules/jobs/index.js';
+import { createMatchingRouter, createMatchingService } from './modules/matching/index.js';
+import { createPreferencesRouter, getPreferences } from './modules/preferences/index.js';
+import {
+  computeResumeSetHash,
+  createResumesRouter,
+  createResumesService,
+  getActiveResumes,
+} from './modules/resumes/index.js';
 
 export type AppDeps = {
   config: AppConfig;
@@ -17,13 +43,64 @@ export type AppDeps = {
   validateSession?: SessionValidator;
   checkDbReady?: () => Promise<boolean>;
   checkStorageReady?: () => Promise<boolean>;
+  shutdownSignal?: AbortSignal;
 };
 
-export function createApp(deps: AppDeps): Express {
+export type AppRuntime = {
+  app: Express;
+  waitForShutdown: () => Promise<void>;
+};
+
+function normalizeManualJobBody(body: unknown): unknown {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return body;
+  }
+  const record = body as Record<string, unknown>;
+  const rawUrl = record['canonicalUrl'];
+  if (rawUrl === null || (typeof rawUrl === 'string' && rawUrl.trim() === '')) {
+    const rest = { ...record };
+    delete rest['canonicalUrl'];
+    return rest;
+  }
+  return body;
+}
+
+export function createAppRuntime(deps: AppDeps): AppRuntime {
   const app = express();
   const isDbReady = deps.checkDbReady ?? (() => checkDatabaseReady(deps.pool));
   const isStorageReady =
     deps.checkStorageReady ?? (() => checkDataDirWritable(deps.config.dataDir));
+
+  const authService = createAuthService({ pool: deps.pool, config: deps.config });
+  const requireAuth = createRequireAuth(deps.validateSession ?? authService.validateSession);
+  const resumesService = createResumesService({
+    pool: deps.pool,
+    config: deps.config,
+    logger: deps.logger,
+  });
+  const matchingService = createMatchingService({
+    pool: deps.pool,
+    config: deps.config,
+    logger: deps.logger,
+    getActiveResumes,
+    getJobForScoring,
+    recordJobScore,
+    markJobScoringFailed,
+    setJobsScoringError,
+    computeResumeSetHash,
+  });
+  const ingestionService = createIngestionService({
+    pool: deps.pool,
+    config: deps.config,
+    logger: deps.logger,
+    getPreferences,
+    upsertDiscoveredJob,
+    listJobsForScoring,
+    countJobsByScoringStatus,
+    scoreBatch: matchingService.scoreBatch,
+    isTitleExcluded,
+    ...(deps.shutdownSignal ? { shutdownSignal: deps.shutdownSignal } : {}),
+  });
 
   app.disable('x-powered-by');
   app.use(createRequestIdMiddleware());
@@ -46,7 +123,45 @@ export function createApp(deps: AppDeps): Express {
     });
   });
 
-  // Feature routers and protected routes are mounted in Phase 3 integration.
+  // Public auth routes (/status, /setup, /login); router self-protects /logout and /me.
+  app.use('/api/auth', createAuthRouter(authService, { cookieSecure: deps.config.cookieSecure }));
+  app.use('/api/resumes', requireAuth, createResumesRouter(resumesService));
+  app.use('/api/preferences', requireAuth, createPreferencesRouter(deps.pool));
+
+  // Static POST /api/jobs/manual must be registered before /api/jobs/:id.
+  app.post('/api/jobs/manual', requireAuth, async (req, res) => {
+    const parsed = manualJobRequestSchema.parse(normalizeManualJobBody(req.body));
+    const { job, created } = await ingestManualJob(
+      deps.pool,
+      parsed,
+      matchingService.getScoringContext,
+    );
+    let responseJob = job;
+    if (created || job.scoringStatus === 'pending') {
+      await matchingService.scoreJobIfIdle(job.id);
+      responseJob = (await getJobById(deps.pool, job.id, matchingService.getScoringContext)) ?? job;
+    }
+    res.status(created ? 201 : 200).json(responseJob);
+  });
+
+  // /api/jobs enforces requireAuth for both jobs routes and POST /api/jobs/:id/rescore below,
+  // while keeping unknown /api/* routes returning 404 instead of 401.
+  app.use(
+    '/api/jobs',
+    requireAuth,
+    createJobsRouter({
+      pool: deps.pool,
+      getScoringContext: matchingService.getScoringContext,
+    }),
+  );
+  app.use('/api', createMatchingRouter(matchingService));
+  app.use('/api/applications', requireAuth, createApplicationsRouter({ pool: deps.pool }));
+  app.use(
+    '/api/views',
+    requireAuth,
+    createViewsRouter({ pool: deps.pool, ownerTz: deps.config.ownerTz }),
+  );
+  app.use('/api/ingest', requireAuth, createIngestionRouter(ingestionService));
 
   app.use((_req, res) => {
     sendError(res, 404, 'NOT_FOUND', 'Route not found');
@@ -54,5 +169,12 @@ export function createApp(deps: AppDeps): Express {
 
   app.use(createErrorHandler(deps.logger));
 
-  return app;
+  return {
+    app,
+    waitForShutdown: () => ingestionService.waitForAll(),
+  };
+}
+
+export function createApp(deps: AppDeps): Express {
+  return createAppRuntime(deps).app;
 }
