@@ -5,7 +5,7 @@ Concise engineering rules for coding agents working in Shortlist.
 ## Project Orientation
 
 - **Product brief:** [PRODUCT.md](PRODUCT.md)
-- **Design system:** `DESIGN.md` (created before UI implementation begins)
+- **Design system:** [DESIGN.md](DESIGN.md)
 - **Architecture decisions:** [docs/adr/](docs/adr/)
 - **Testing standards:** [docs/writing-good-tests.md](docs/writing-good-tests.md)
 - **Commands:** Defined in [package.json](package.json) (do not duplicate them here)
