@@ -1,0 +1,278 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+import { startStubServer, type StubServer } from '../../../tests/helpers/stub-server.js';
+import {
+  FREEHIRE_MAX_RETRY_AFTER_MS,
+  FREEHIRE_PAGE_SIZE,
+  FreehireIgnoredParamsError,
+  buildFreehireSearchUrl,
+  createFreehireClient,
+  parseRetryAfterMs,
+  resolveApplyUrl,
+} from './freehire.js';
+
+const FIXTURES_DIR = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../../tests/fixtures',
+);
+
+describe('freehire helpers', () => {
+  it('builds search query with required params and omits unsupported params', () => {
+    const urlStr = buildFreehireSearchUrl(
+      'https://freehire.me/api/v1/',
+      {
+        phrase: 'backend engineer',
+        country: 'in',
+        sourceTypes: ['ats', 'company'],
+        openWithinDays: 14,
+        countriesOnly: false,
+        maxPagesPerPhrase: 3,
+      },
+      100,
+    );
+    const url = new URL(urlStr);
+
+    expect(url.pathname).toBe('/api/v1/agent/jobs/search');
+    expect(url.searchParams.get('description_format')).toBe('text');
+    expect(url.searchParams.get('q')).toBe('backend engineer');
+    expect(url.searchParams.get('countries')).toBe('in');
+    expect(url.searchParams.has('regions')).toBe(false);
+    expect(url.searchParams.has('countries_only')).toBe(false);
+    expect(url.searchParams.get('posting_language')).toBe('en');
+    expect(url.searchParams.getAll('source_type')).toEqual(['ats', 'company']);
+    expect(url.searchParams.get('open_within_days')).toBe('14');
+    expect(url.searchParams.get('reality')).toBe('fresh');
+    expect(url.searchParams.get('sort')).toBe('posted_at');
+    expect(url.searchParams.get('order')).toBe('desc');
+    expect(url.searchParams.get('limit')).toBe('100');
+    expect(url.searchParams.get('offset')).toBe('100');
+    expect(url.searchParams.has('is_tech')).toBe(false);
+    expect(url.searchParams.has('experience_include_unspecified')).toBe(false);
+    expect(url.searchParams.has('seniority_include_unspecified')).toBe(false);
+  });
+
+  it('includes countries_only=true only when enabled', () => {
+    const url = new URL(
+      buildFreehireSearchUrl(
+        'https://freehire.me/api/v1',
+        {
+          phrase: 'go',
+          country: 'in',
+          sourceTypes: ['ats'],
+          openWithinDays: 7,
+          countriesOnly: true,
+          maxPagesPerPhrase: 1,
+        },
+        0,
+      ),
+    );
+    expect(url.searchParams.get('countries_only')).toBe('true');
+  });
+
+  it('resolves relative apply_url against origin and rejects non-http(s) schemes', () => {
+    expect(resolveApplyUrl('/api/v1/go/slug?src=web', 'https://freehire.me')).toBe(
+      'https://freehire.me/api/v1/go/slug?src=web',
+    );
+    expect(resolveApplyUrl('https://jobs.example.com/1', 'https://freehire.me')).toBe(
+      'https://jobs.example.com/1',
+    );
+    expect(resolveApplyUrl('javascript:alert(1)', 'https://freehire.me')).toBeNull();
+    expect(resolveApplyUrl('', 'https://freehire.me')).toBeNull();
+  });
+
+  it('caps Retry-After values at 30 seconds', () => {
+    expect(parseRetryAfterMs('5', 1000)).toBe(5000);
+    expect(parseRetryAfterMs('120', 1000)).toBe(FREEHIRE_MAX_RETRY_AFTER_MS);
+    expect(parseRetryAfterMs(null, 1000)).toBe(1000);
+  });
+});
+
+describe('createFreehireClient', () => {
+  let stub: StubServer | undefined;
+
+  afterEach(async () => {
+    if (stub) {
+      await stub.close();
+      stub = undefined;
+    }
+  });
+
+  it('maps fixture response using public_slug, upstreamSource, empty url as null, and origin-resolved apply_url', async () => {
+    const fixture = await readFile(path.join(FIXTURES_DIR, 'freehire-search.json'), 'utf8');
+    stub = await startStubServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(fixture);
+    });
+
+    const client = createFreehireClient({
+      baseUrl: `${stub.baseUrl}/api/v1`,
+      userAgent: 'shortlist-test/0.1',
+      sleep: async () => undefined,
+    });
+
+    const result = await client.searchPhrase({
+      phrase: 'software engineer',
+      country: 'in',
+      sourceTypes: ['ats', 'company'],
+      openWithinDays: 14,
+      countriesOnly: false,
+      maxPagesPerPhrase: 3,
+    });
+
+    expect(stub.requests[0]?.headers['user-agent']).toBe('shortlist-test/0.1');
+    expect(result.jobs).toHaveLength(2);
+    expect(result.jobs[0]).toMatchObject({
+      source: 'freehire',
+      externalId: 'software-engineer-go-example-abcd1234',
+      upstreamSource: 'betterteam',
+      canonicalUrl: null,
+      applyUrl: `${stub.baseUrl}/api/v1/go/software-engineer-go-example-abcd1234?src=web`,
+    });
+    expect(result.jobs[1]?.externalId).toBe('senior-typescript-engineer-acme-efgh5678');
+    expect(result.jobs[1]?.upstreamSource).toBe('greenhouse');
+    expect(result.jobs[1]?.canonicalUrl).toBe(
+      'https://boards.greenhouse.io/acme/jobs/42?utm_source=freehire',
+    );
+  });
+
+  it('paces pagination at <= 2 req/s and stops at maxPagesPerPhrase', async () => {
+    const sleeps: number[] = [];
+    let clock = 1000;
+
+    stub = await startStubServer((req, res) => {
+      const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+      const offset = Number(url.searchParams.get('offset') ?? '0');
+      const items = Array.from({ length: FREEHIRE_PAGE_SIZE }, (_, index) => ({
+        public_slug: `job-${offset + index}`,
+        source: 'lever',
+        url: '',
+        apply_url: `/api/v1/go/job-${offset + index}`,
+        title: `Engineer ${offset + index}`,
+        company: 'Acme',
+        location: 'IN',
+        description: 'Build reliable APIs.',
+        posted_at: '2026-12-28T00:00:00Z',
+      }));
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          data: items,
+          meta: { total: 500, limit: FREEHIRE_PAGE_SIZE, offset },
+        }),
+      );
+    });
+
+    const client = createFreehireClient({
+      baseUrl: `${stub.baseUrl}/api/v1`,
+      userAgent: 'shortlist/0.1',
+      now: () => clock,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+        clock += ms;
+      },
+    });
+
+    const result = await client.searchPhrase({
+      phrase: 'engineer',
+      country: 'in',
+      sourceTypes: ['ats'],
+      openWithinDays: 14,
+      countriesOnly: false,
+      maxPagesPerPhrase: 2,
+    });
+
+    expect(stub.requests).toHaveLength(2);
+    expect(result.jobs).toHaveLength(200);
+    expect(sleeps).toEqual([500]);
+    expect(stub.requests[0]?.url).toContain('offset=0');
+    expect(stub.requests[1]?.url).toContain('offset=100');
+  });
+
+  it('retries 429 honoring capped Retry-After header', async () => {
+    const sleeps: number[] = [];
+    let calls = 0;
+    let clock = 10_000;
+    const fixture = await readFile(path.join(FIXTURES_DIR, 'freehire-search.json'), 'utf8');
+
+    stub = await startStubServer((_req, res) => {
+      calls += 1;
+      if (calls === 1) {
+        res.writeHead(429, { 'Retry-After': '90', 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'rate limited' }));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(fixture);
+    });
+
+    const client = createFreehireClient({
+      baseUrl: `${stub.baseUrl}/api/v1`,
+      userAgent: 'shortlist/0.1',
+      now: () => clock,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+        clock += ms;
+      },
+    });
+
+    const result = await client.searchPhrase({
+      phrase: 'node',
+      country: 'in',
+      sourceTypes: ['ats'],
+      openWithinDays: 14,
+      countriesOnly: false,
+      maxPagesPerPhrase: 1,
+    });
+
+    expect(calls).toBe(2);
+    expect(sleeps).toEqual([FREEHIRE_MAX_RETRY_AFTER_MS]);
+    expect(result.jobs).toHaveLength(2);
+  });
+
+  it('throws FreehireIgnoredParamsError on non-empty ignored_params or ignored_values', async () => {
+    let mode: 'params' | 'values' = 'params';
+    stub = await startStubServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          data: [],
+          meta:
+            mode === 'params'
+              ? { total: 0, ignored_params: ['reality'] }
+              : { total: 0, ignored_values: { source_type: ['unknown'] } },
+        }),
+      );
+    });
+
+    const client = createFreehireClient({
+      baseUrl: `${stub.baseUrl}/api/v1`,
+      userAgent: 'shortlist/0.1',
+      sleep: async () => undefined,
+    });
+
+    await expect(
+      client.searchPhrase({
+        phrase: 'node',
+        country: 'in',
+        sourceTypes: ['ats'],
+        openWithinDays: 14,
+        countriesOnly: false,
+        maxPagesPerPhrase: 1,
+      }),
+    ).rejects.toBeInstanceOf(FreehireIgnoredParamsError);
+
+    mode = 'values';
+    await expect(
+      client.searchPhrase({
+        phrase: 'node',
+        country: 'in',
+        sourceTypes: ['ats'],
+        openWithinDays: 14,
+        countriesOnly: false,
+        maxPagesPerPhrase: 1,
+      }),
+    ).rejects.toBeInstanceOf(FreehireIgnoredParamsError);
+  });
+});

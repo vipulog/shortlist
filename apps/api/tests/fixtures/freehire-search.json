@@ -1,0 +1,49 @@
+{
+  "data": [
+    {
+      "public_slug": "software-engineer-go-example-abcd1234",
+      "source": "betterteam",
+      "source_type": "ats",
+      "external_id": "example:software-engineer-1",
+      "url": "",
+      "apply_url": "/api/v1/go/software-engineer-go-example-abcd1234?src=web",
+      "title": "Software Engineer (Go)",
+      "company": "Example Corp",
+      "location": "Bengaluru, Karnataka, IN",
+      "countries": ["in"],
+      "description": "Build Go and PostgreSQL backend services for distributed workloads.",
+      "posted_at": "2026-12-28T08:50:03Z",
+      "closed_at": null,
+      "enrichment": {
+        "seniority": "mid",
+        "experience_years_min": 3,
+        "posting_language": "en"
+      }
+    },
+    {
+      "public_slug": "senior-typescript-engineer-acme-efgh5678",
+      "source": "greenhouse",
+      "source_type": "company",
+      "external_id": "acme:42",
+      "url": "https://boards.greenhouse.io/acme/jobs/42?utm_source=freehire",
+      "apply_url": "https://boards.greenhouse.io/acme/jobs/42#app",
+      "title": "Senior TypeScript Engineer",
+      "company": "Acme Systems",
+      "location": "Remote, IN",
+      "countries": ["in"],
+      "description": "Own Node.js Express APIs and React 19 interfaces with PostgreSQL.",
+      "posted_at": "2026-12-27T11:20:00Z",
+      "closed_at": null,
+      "enrichment": {
+        "seniority": "senior",
+        "experience_years_min": 5,
+        "posting_language": "en"
+      }
+    }
+  ],
+  "meta": {
+    "total": 2,
+    "limit": 100,
+    "offset": 0
+  }
+}
