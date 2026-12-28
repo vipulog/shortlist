@@ -1,0 +1,72 @@
+# Shortlist
+
+Single-user, self-hosted web application for discovering job postings, scoring them against up to 5 uploaded PDF resumes, recommending the best resume per job, and tracking applications through one status pipeline.
+
+## Stack
+
+- **Frontend (`apps/web`):** React 19, TypeScript, Vite, Tailwind CSS v4, React Router, TanStack Query, Lucide icons
+- **Backend (`apps/api`):** Node.js 22 (`>=22.12.0`), Express 5, TypeScript, PostgreSQL 17 (`node-pg-migrate`), `@node-rs/argon2`, `multer`, `unpdf`, `openai` + Zod v4
+- **Shared contracts (`packages/contracts`):** Zero-I/O Zod v4 schemas, enums, and error envelopes
+- **Testing:** Vitest, Supertest, Testing Library, Playwright
+
+## Prerequisites
+
+- Node.js `>=22.12.0` (see `.node-version`)
+- `pnpm` matching `packageManager` in `package.json`
+- PostgreSQL 17
+
+## Setup
+
+1. Install dependencies:
+
+   ```bash
+   pnpm install --frozen-lockfile
+   ```
+
+2. Copy environment defaults and fill in database URLs and optional LLM settings:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Leaving `LLM_BASE_URL`, `LLM_API_KEY`, or `LLM_MODEL` blank enables degraded boot: the server starts normally (`llmConfigured: false`) and scoring endpoints return `503` until configured.
+
+3. Create your PostgreSQL databases (`shortlist` and `shortlist_test`), then run migrations:
+
+   ```bash
+   pnpm db:migrate
+   ```
+
+4. Run the development servers (`api` on `127.0.0.1:3000`, `web` Vite dev server with `/api` proxy):
+
+   ```bash
+   pnpm dev
+   ```
+
+5. Open the app and visit `/setup` once to create the single owner account. Account creation is locked permanently after the first user is created.
+
+## Verification Scripts
+
+All workspace commands live in `package.json`:
+
+- `pnpm build` — builds `@shortlist/contracts`, `@shortlist/api`, and `@shortlist/web`
+- `pnpm format` / `pnpm format:check` — Prettier formatting
+- `pnpm lint` — builds contracts and runs ESLint flat config
+- `pnpm typecheck` — builds contracts and runs `tsc --noEmit` across all packages
+- `pnpm test:unit` — runs unit tests in contracts, api, and web
+- `pnpm test:integration` — runs API integration tests against `TEST_DATABASE_URL` (must end with `_test`)
+- `pnpm test:e2e` — runs offline Playwright smoke tests
+- `pnpm check` — runs build, format check, lint, typecheck, unit, and integration tests
+
+## Backups & Operations
+
+- **Paired backups:** Back up both PostgreSQL (`pg_dump`) and `DATA_DIR/resumes` together before running migrations or upgrades. Restoring only one leaves database rows and stored PDFs out of sync.
+- **Health probes:** `GET /api/healthz` checks process liveness; `GET /api/readyz` checks PostgreSQL connectivity (`SELECT 1`) and `DATA_DIR` write access.
+- **Manual password reset:** A CLI reset script is deferred. To reset the single owner password directly in PostgreSQL, generate an Argon2id hash with `@node-rs/argon2` and update `users` for `id = 1`, then clear active sessions:
+
+  ```bash
+  NEW_HASH=$(node --input-type=module -e "import { hash } from '@node-rs/argon2'; console.log(await hash(process.argv[1]));" 'your-new-password')
+  psql "$DATABASE_URL" -v hash="$NEW_HASH" -c "BEGIN; UPDATE users SET password_hash = :'hash' WHERE id = 1; DELETE FROM sessions; COMMIT;"
+  ```
+
+  Then sign in again via `/login`.
