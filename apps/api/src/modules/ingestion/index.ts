@@ -1,0 +1,33 @@
+export {
+  FREEHIRE_MAX_429_RETRIES,
+  FREEHIRE_MAX_RETRY_AFTER_MS,
+  FREEHIRE_MIN_INTERVAL_MS,
+  FREEHIRE_PAGE_SIZE,
+  FREEHIRE_REQUEST_TIMEOUT_MS,
+  FreehireHttpError,
+  FreehireIgnoredParamsError,
+  buildFreehireSearchUrl,
+  createFreehireClient,
+  parseRetryAfterMs,
+  resolveApplyUrl,
+  type CreateFreehireClientOptions,
+  type DiscoveredJob,
+  type FreehireClient,
+  type FreehireSleepFn,
+  type ProviderRequestRecord,
+  type SearchPhraseParams,
+  type SearchPhraseResult,
+} from './freehire.js';
+export {
+  INTERRUPTED_BY_RESTART,
+  MAX_INGEST_ERRORS,
+  MAX_INGEST_ERROR_CHARS,
+  computeTerminalStatus,
+  createIngestionService,
+  defaultIsTitleExcluded,
+  sweepInterruptedRuns,
+  type IngestionService,
+  type IngestionServiceDeps,
+  type UpsertJobInput,
+} from './service.js';
+export { createIngestionRouter } from './router.js';

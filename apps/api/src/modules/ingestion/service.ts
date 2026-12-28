@@ -1,0 +1,504 @@
+import type {
+  IngestCounts,
+  IngestRunDto,
+  IngestStatus,
+  IngestTrigger,
+  JobSource,
+  PreferencesDto,
+  ScoringStatus,
+} from '@shortlist/contracts';
+import type pg from 'pg';
+import { AppError, type AppConfig, type Logger } from '../../core/index.js';
+import type { BatchScoreResult, JobForScoring } from '../matching/index.js';
+import {
+  FreehireIgnoredParamsError,
+  createFreehireClient,
+  type FreehireClient,
+  type ProviderRequestRecord,
+} from './freehire.js';
+
+export const MAX_INGEST_ERRORS = 50;
+export const MAX_INGEST_ERROR_CHARS = 400;
+export const INTERRUPTED_BY_RESTART = 'interrupted_by_restart';
+
+export type UpsertJobInput = {
+  source: JobSource;
+  upstreamSource?: string | null | undefined;
+  externalId?: string | null | undefined;
+  canonicalUrl?: string | null | undefined;
+  applyUrl?: string | null | undefined;
+  title: string;
+  company: string;
+  location?: string | undefined;
+  jdText: string;
+  postedAt?: Date | string | null | undefined;
+  ingestRunId?: string | null | undefined;
+};
+
+export type IngestionServiceDeps = {
+  pool: pg.Pool;
+  config: AppConfig;
+  logger: Logger;
+  getPreferences: (pool: pg.Pool) => Promise<PreferencesDto>;
+  upsertDiscoveredJob: (
+    pool: pg.Pool,
+    input: UpsertJobInput,
+  ) => Promise<{ jobId: string; created: boolean }>;
+  listJobsForScoring: (
+    pool: pg.Pool,
+    statuses: readonly ScoringStatus[],
+    limit: number,
+  ) => Promise<JobForScoring[]>;
+  countJobsByScoringStatus: (pool: pg.Pool, statuses: readonly ScoringStatus[]) => Promise<number>;
+  scoreBatch: (
+    jobs: readonly JobForScoring[],
+    options?: { signal?: AbortSignal },
+  ) => Promise<BatchScoreResult>;
+  isTitleExcluded?: (title: string, excludedWords: readonly string[]) => boolean;
+  freehireClient?: FreehireClient;
+  shutdownSignal?: AbortSignal;
+};
+
+export type IngestionService = {
+  startRun(trigger: IngestTrigger): Promise<{ runId: string }>;
+  listRuns(limit?: number): Promise<IngestRunDto[]>;
+  getRunById(runId: string): Promise<IngestRunDto | null>;
+  waitForRun(runId: string): Promise<void>;
+  waitForAll(): Promise<void>;
+};
+
+type IngestRunRow = {
+  id: string;
+  trigger: IngestTrigger;
+  status: IngestStatus;
+  phrases_json: string[];
+  counts_json: IngestCounts;
+  provider_requests_json: Record<string, unknown>[];
+  llm_calls: number;
+  llm_input_tokens: number;
+  llm_output_tokens: number;
+  errors_json: string[];
+  started_at: Date;
+  finished_at: Date | null;
+};
+
+function emptyCounts(): IngestCounts {
+  return {
+    fetched: 0,
+    droppedExcluded: 0,
+    deduped: 0,
+    inserted: 0,
+    scored: 0,
+    failedScoring: 0,
+    deferredBacklog: 0,
+  };
+}
+
+function mapRunRow(row: IngestRunRow): IngestRunDto {
+  return {
+    id: row.id,
+    trigger: row.trigger,
+    status: row.status,
+    phrases: Array.isArray(row.phrases_json) ? row.phrases_json : [],
+    counts: {
+      fetched: row.counts_json?.fetched ?? 0,
+      droppedExcluded: row.counts_json?.droppedExcluded ?? 0,
+      deduped: row.counts_json?.deduped ?? 0,
+      inserted: row.counts_json?.inserted ?? 0,
+      scored: row.counts_json?.scored ?? 0,
+      failedScoring: row.counts_json?.failedScoring ?? 0,
+      deferredBacklog: row.counts_json?.deferredBacklog ?? 0,
+    },
+    providerRequests: Array.isArray(row.provider_requests_json) ? row.provider_requests_json : [],
+    llmCalls: row.llm_calls,
+    llmInputTokens: row.llm_input_tokens,
+    llmOutputTokens: row.llm_output_tokens,
+    errors: Array.isArray(row.errors_json) ? row.errors_json : [],
+    startedAt: row.started_at.toISOString(),
+    finishedAt: row.finished_at ? row.finished_at.toISOString() : null,
+  };
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export function defaultIsTitleExcluded(title: string, excludedWords: readonly string[]): boolean {
+  for (const rawWord of excludedWords) {
+    const word = rawWord.trim();
+    if (!word) {
+      continue;
+    }
+    const pattern = new RegExp(`(?:^|[^A-Za-z0-9_])${escapeRegex(word)}(?:$|[^A-Za-z0-9_])`, 'i');
+    if (pattern.test(title)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isPgUniqueViolation(error: unknown): boolean {
+  return Boolean(error && typeof error === 'object' && 'code' in error && error.code === '23505');
+}
+
+function isAbortError(error: unknown): boolean {
+  return (
+    error instanceof Error && (error.name === 'AbortError' || error.name === 'APIUserAbortError')
+  );
+}
+
+function formatSafeError(logger: Logger, error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  return logger.redact(raw).slice(0, MAX_INGEST_ERROR_CHARS);
+}
+
+function pushCappedError(errors: string[], message: string): void {
+  if (errors.length < MAX_INGEST_ERRORS) {
+    errors.push(message.slice(0, MAX_INGEST_ERROR_CHARS));
+  }
+}
+
+export function computeTerminalStatus(params: {
+  counts: IngestCounts;
+  errors: readonly string[];
+  fatalAbort: boolean;
+  aborted: boolean;
+}): Exclude<IngestStatus, 'running'> {
+  const anyWorkSucceeded =
+    params.counts.fetched > 0 || params.counts.inserted > 0 || params.counts.scored > 0;
+  const hasProblems =
+    params.errors.length > 0 ||
+    params.counts.failedScoring > 0 ||
+    params.fatalAbort ||
+    params.aborted;
+
+  if (!hasProblems) {
+    return 'completed';
+  }
+  if (anyWorkSucceeded) {
+    return 'partial';
+  }
+  return 'failed';
+}
+
+// Marks only running ingest_runs rows as failed on server boot; pending jobs stay untouched.
+export async function sweepInterruptedRuns(pool: pg.Pool): Promise<number> {
+  const result = await pool.query(
+    `UPDATE ingest_runs
+     SET status = 'failed',
+         finished_at = now(),
+         errors_json = errors_json || $1::jsonb
+     WHERE status = 'running'`,
+    [JSON.stringify([INTERRUPTED_BY_RESTART])],
+  );
+  return result.rowCount ?? 0;
+}
+
+export function createIngestionService(deps: IngestionServiceDeps): IngestionService {
+  const freehireClient =
+    deps.freehireClient ??
+    createFreehireClient({
+      baseUrl: deps.config.freehireBaseUrl,
+      userAgent: deps.config.freehireUserAgent,
+    });
+  const isTitleExcluded = deps.isTitleExcluded ?? defaultIsTitleExcluded;
+  const activeRuns = new Map<string, Promise<void>>();
+
+  async function persistRunProgress(
+    runId: string,
+    payload: {
+      phrases: readonly string[];
+      counts: IngestCounts;
+      providerRequests: readonly ProviderRequestRecord[];
+      llmCalls: number;
+      llmInputTokens: number;
+      llmOutputTokens: number;
+      errors: readonly string[];
+    },
+  ): Promise<void> {
+    await deps.pool.query(
+      `UPDATE ingest_runs
+       SET phrases_json = $2::jsonb,
+           counts_json = $3::jsonb,
+           provider_requests_json = $4::jsonb,
+           llm_calls = $5,
+           llm_input_tokens = $6,
+           llm_output_tokens = $7,
+           errors_json = $8::jsonb
+       WHERE id = $1`,
+      [
+        runId,
+        JSON.stringify(payload.phrases),
+        JSON.stringify(payload.counts),
+        JSON.stringify(payload.providerRequests),
+        payload.llmCalls,
+        payload.llmInputTokens,
+        payload.llmOutputTokens,
+        JSON.stringify(payload.errors),
+      ],
+    );
+  }
+
+  async function finalizeRun(
+    runId: string,
+    payload: {
+      status: Exclude<IngestStatus, 'running'>;
+      phrases: readonly string[];
+      counts: IngestCounts;
+      providerRequests: readonly ProviderRequestRecord[];
+      llmCalls: number;
+      llmInputTokens: number;
+      llmOutputTokens: number;
+      errors: readonly string[];
+    },
+  ): Promise<void> {
+    await deps.pool.query(
+      `UPDATE ingest_runs
+       SET status = $2,
+           phrases_json = $3::jsonb,
+           counts_json = $4::jsonb,
+           provider_requests_json = $5::jsonb,
+           llm_calls = $6,
+           llm_input_tokens = $7,
+           llm_output_tokens = $8,
+           errors_json = $9::jsonb,
+           finished_at = now()
+       WHERE id = $1`,
+      [
+        runId,
+        payload.status,
+        JSON.stringify(payload.phrases),
+        JSON.stringify(payload.counts),
+        JSON.stringify(payload.providerRequests),
+        payload.llmCalls,
+        payload.llmInputTokens,
+        payload.llmOutputTokens,
+        JSON.stringify(payload.errors),
+      ],
+    );
+  }
+
+  async function executeRun(runId: string, trigger: IngestTrigger): Promise<void> {
+    const controller = new AbortController();
+    const onShutdown = () => controller.abort();
+    if (deps.shutdownSignal) {
+      if (deps.shutdownSignal.aborted) {
+        controller.abort();
+      } else {
+        deps.shutdownSignal.addEventListener('abort', onShutdown, { once: true });
+      }
+    }
+
+    const counts = emptyCounts();
+    let phrases: string[] = [];
+    const providerRequests: ProviderRequestRecord[] = [];
+    const errors: string[] = [];
+    let llmCalls = 0;
+    let llmInputTokens = 0;
+    let llmOutputTokens = 0;
+    let fatalAbort = false;
+    let aborted = false;
+
+    try {
+      if (trigger === 'manual') {
+        const preferences = await deps.getPreferences(deps.pool);
+        phrases = preferences.targetSearchPhrases
+          .map((phrase) => phrase.trim())
+          .filter((phrase) => phrase.length > 0);
+
+        for (const phrase of phrases) {
+          if (controller.signal.aborted) {
+            aborted = true;
+            pushCappedError(errors, 'Run interrupted during shutdown');
+            break;
+          }
+
+          try {
+            const searchResult = await freehireClient.searchPhrase(
+              {
+                phrase,
+                country: preferences.country,
+                sourceTypes: preferences.freehireSourceTypes,
+                openWithinDays: preferences.freehireOpenWithinDays,
+                countriesOnly: preferences.freehireCountriesOnly,
+                maxPagesPerPhrase: deps.config.maxPagesPerPhrase,
+              },
+              { signal: controller.signal },
+            );
+            providerRequests.push(...searchResult.providerRequests);
+
+            for (const item of searchResult.jobs) {
+              counts.fetched += 1;
+              if (isTitleExcluded(item.title, preferences.excludedTitleWords)) {
+                counts.droppedExcluded += 1;
+                continue;
+              }
+              const upserted = await deps.upsertDiscoveredJob(deps.pool, {
+                source: item.source,
+                upstreamSource: item.upstreamSource,
+                externalId: item.externalId,
+                canonicalUrl: item.canonicalUrl,
+                applyUrl: item.applyUrl,
+                title: item.title,
+                company: item.company,
+                location: item.location,
+                jdText: item.jdText,
+                postedAt: item.postedAt,
+                ingestRunId: runId,
+              });
+              if (upserted.created) {
+                counts.inserted += 1;
+              } else {
+                counts.deduped += 1;
+              }
+            }
+          } catch (error) {
+            if (error instanceof FreehireIgnoredParamsError) {
+              fatalAbort = true;
+              pushCappedError(errors, formatSafeError(deps.logger, error));
+              break;
+            }
+            if (isAbortError(error) || controller.signal.aborted) {
+              aborted = true;
+              pushCappedError(errors, 'Run interrupted during shutdown');
+              break;
+            }
+            pushCappedError(errors, formatSafeError(deps.logger, error));
+          }
+        }
+
+        await persistRunProgress(runId, {
+          phrases,
+          counts,
+          providerRequests,
+          llmCalls,
+          llmInputTokens,
+          llmOutputTokens,
+          errors,
+        });
+      }
+
+      if (fatalAbort || aborted || controller.signal.aborted) {
+        aborted = aborted || controller.signal.aborted;
+        counts.deferredBacklog = await deps.countJobsByScoringStatus(deps.pool, ['pending']);
+      } else {
+        const drainStatuses: readonly ScoringStatus[] =
+          trigger === 'retry_failed' ? ['pending', 'failed'] : ['pending'];
+        const totalEligible = await deps.countJobsByScoringStatus(deps.pool, drainStatuses);
+        const jobsToScore = await deps.listJobsForScoring(
+          deps.pool,
+          drainStatuses,
+          deps.config.maxJobsScoredPerRun,
+        );
+
+        const batch = await deps.scoreBatch(jobsToScore, { signal: controller.signal });
+        counts.scored = batch.scored;
+        counts.failedScoring = batch.failedScoring;
+        counts.deferredBacklog = Math.max(0, totalEligible - batch.scored - batch.failedScoring);
+        llmCalls = batch.llmCalls;
+        llmInputTokens = batch.llmInputTokens;
+        llmOutputTokens = batch.llmOutputTokens;
+        aborted = aborted || batch.aborted;
+        for (const err of batch.errors) {
+          pushCappedError(errors, deps.logger.redact(err));
+        }
+        if (batch.breakerOpened) {
+          deps.logger.warn('Ingestion run stopped scoring after circuit breaker opened', {
+            runId,
+          });
+        }
+      }
+    } catch (error) {
+      fatalAbort = true;
+      pushCappedError(errors, formatSafeError(deps.logger, error));
+      deps.logger.error('Ingestion run failed unexpectedly', { runId, error });
+    } finally {
+      deps.shutdownSignal?.removeEventListener('abort', onShutdown);
+      const status = computeTerminalStatus({ counts, errors, fatalAbort, aborted });
+      try {
+        await finalizeRun(runId, {
+          status,
+          phrases,
+          counts,
+          providerRequests,
+          llmCalls,
+          llmInputTokens,
+          llmOutputTokens,
+          errors,
+        });
+      } catch (finalizeError) {
+        deps.logger.error('Failed to finalize ingestion run row', {
+          runId,
+          error: finalizeError,
+        });
+      }
+      activeRuns.delete(runId);
+    }
+  }
+
+  async function startRun(trigger: IngestTrigger): Promise<{ runId: string }> {
+    let runId: string;
+    try {
+      const inserted = await deps.pool.query<{ id: string }>(
+        `INSERT INTO ingest_runs (trigger, status, phrases_json, counts_json)
+         VALUES ($1, 'running', '[]'::jsonb, $2::jsonb)
+         RETURNING id`,
+        [trigger, JSON.stringify(emptyCounts())],
+      );
+      runId = inserted.rows[0]!.id;
+    } catch (error) {
+      if (isPgUniqueViolation(error)) {
+        throw new AppError(409, 'CONFLICT', 'An ingestion run is already active');
+      }
+      throw error;
+    }
+
+    const runPromise = executeRun(runId, trigger);
+    activeRuns.set(runId, runPromise);
+    return { runId };
+  }
+
+  async function listRuns(limit = 50): Promise<IngestRunDto[]> {
+    const safeLimit = Math.max(1, Math.min(100, Math.floor(limit)));
+    const result = await deps.pool.query<IngestRunRow>(
+      `SELECT id, trigger, status, phrases_json, counts_json, provider_requests_json,
+              llm_calls, llm_input_tokens, llm_output_tokens, errors_json, started_at, finished_at
+       FROM ingest_runs
+       ORDER BY started_at DESC, id DESC
+       LIMIT $1`,
+      [safeLimit],
+    );
+    return result.rows.map(mapRunRow);
+  }
+
+  async function getRunById(runId: string): Promise<IngestRunDto | null> {
+    const result = await deps.pool.query<IngestRunRow>(
+      `SELECT id, trigger, status, phrases_json, counts_json, provider_requests_json,
+              llm_calls, llm_input_tokens, llm_output_tokens, errors_json, started_at, finished_at
+       FROM ingest_runs
+       WHERE id = $1`,
+      [runId],
+    );
+    const row = result.rows[0];
+    return row ? mapRunRow(row) : null;
+  }
+
+  async function waitForRun(runId: string): Promise<void> {
+    const promise = activeRuns.get(runId);
+    if (promise) {
+      await promise;
+    }
+  }
+
+  async function waitForAll(): Promise<void> {
+    await Promise.all([...activeRuns.values()]);
+  }
+
+  return {
+    startRun,
+    listRuns,
+    getRunById,
+    waitForRun,
+    waitForAll,
+  };
+}
