@@ -5,7 +5,7 @@ function RoutePlaceholder({ title }: { title: string }) {
   return (
     <section className="rounded-md border border-border bg-surface p-6">
       <h1 className="text-lg font-medium">{title}</h1>
-      <p className="mt-2 text-sm text-text-muted">Not implemented yet.</p>
+      <p className="mt-2 text-sm text-ink-secondary">Not implemented yet.</p>
     </section>
   );
 }

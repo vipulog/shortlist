@@ -11,7 +11,7 @@ const NAV_ITEMS = [
 
 export function AppShell() {
   return (
-    <div className="min-h-screen bg-canvas text-text">
+    <div className="min-h-screen bg-canvas text-ink">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <span className="text-sm font-semibold tracking-tight">Shortlist</span>
@@ -22,7 +22,7 @@ export function AppShell() {
                 to={item.to}
                 className={({ isActive }) =>
                   `text-sm transition-colors ${
-                    isActive ? 'font-medium text-text' : 'text-text-muted hover:text-text'
+                    isActive ? 'font-medium text-ink' : 'text-ink-secondary hover:text-ink'
                   }`
                 }
               >
