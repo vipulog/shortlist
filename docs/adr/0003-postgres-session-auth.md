@@ -1,0 +1,20 @@
+# ADR 0003: PostgreSQL-Backed Cookie Sessions
+
+- **Status:** Accepted
+- **Date:** `2026-12-28`
+
+## Context
+
+Shortlist protects a single owner's resumes, job notes, and API-key-backed scoring actions. Stateless JWTs cannot be revoked immediately on logout without a database lookup.
+
+## Decision
+
+Use opaque random session tokens stored as SHA-256 hashes in the PostgreSQL `sessions` table with a 30-day absolute expiry, delivered via the `shortlist_session` `HttpOnly`, `SameSite=Lax` cookie (`Secure` gated by `COOKIE_SECURE`). Hash passwords with `@node-rs/argon2`.
+
+Lock account creation permanently to `users(id = 1)` via `CHECK (id = 1)` and enforce deny-by-default authentication through the `SessionValidator` port in `apps/api/src/core/http.ts`. Protect state-changing routes (including `/setup` and `/login`) with exact `Origin` matching against `APP_ORIGINS`, rejecting `Origin: null` and `Sec-Fetch-Site: cross-site`. Allow headerless requests only when both `Origin` and `Sec-Fetch-Site` are absent.
+
+## Consequences
+
+- Logout deletes the session row immediately (`204`).
+- Concurrent first-run `/setup` requests safely yield one `201` and one `409`.
+- Session validation stays decoupled from `core/` via a single frozen port.
