@@ -1,0 +1,39 @@
+{
+  "name": "shortlist",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "pnpm --filter @shortlist/contracts build && pnpm --filter @shortlist/api build && pnpm --filter @shortlist/web build",
+    "dev": "pnpm --filter @shortlist/contracts build && node scripts/dev.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "pnpm --filter @shortlist/contracts build && eslint .",
+    "typecheck": "pnpm --filter @shortlist/contracts build && pnpm --filter @shortlist/contracts typecheck && pnpm --filter @shortlist/api typecheck && pnpm --filter @shortlist/web typecheck",
+    "test:unit": "pnpm --filter @shortlist/contracts build && pnpm --filter @shortlist/contracts test:unit && pnpm --filter @shortlist/api test:unit && pnpm --filter @shortlist/web test:unit",
+    "test:integration": "pnpm --filter @shortlist/contracts build && pnpm --filter @shortlist/api test:integration",
+    "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
+    "db:migrate": "pnpm --filter @shortlist/api db:migrate",
+    "db:migrate:down": "pnpm --filter @shortlist/api db:migrate:down",
+    "check": "pnpm build && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test:integration"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10",
+    "@playwright/test": "^1",
+    "@vitest/eslint-plugin": "^1",
+    "eslint": "^10",
+    "eslint-config-prettier": "^10",
+    "eslint-plugin-playwright": "^2",
+    "eslint-plugin-react-hooks": "^7",
+    "eslint-plugin-react-refresh": "^0.5",
+    "globals": "^17",
+    "prettier": "^3",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8",
+    "vite": "^8",
+    "vitest": "^5"
+  }
+}
