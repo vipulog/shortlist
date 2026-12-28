@@ -1,0 +1,21 @@
+{
+  "id": "chatcmpl-fixture-1",
+  "object": "chat.completion",
+  "created": 1766908800,
+  "model": "stub-model",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"score\":82,\"recommendedResumeId\":\"Resume 1\",\"reasoning\":\"Strong TypeScript and PostgreSQL overlap with clear ownership of backend APIs.\",\"minYearsExp\":3,\"riskNotes\":[\"Hybrid role requires 3 days onsite in Bengaluru.\"]}"
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 1240,
+    "completion_tokens": 96,
+    "total_tokens": 1336
+  }
+}
