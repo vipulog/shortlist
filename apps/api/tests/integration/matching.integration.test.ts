@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { PROMPT_VERSION, type JobScoreDto } from '@shortlist/contracts';
 import express, { type Express } from 'express';
 import type pg from 'pg';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   createCsrfGuard,
   createErrorHandler,
@@ -262,6 +262,10 @@ describe('matching integration', () => {
 
   beforeAll(async () => {
     fixtureText = await readFile(path.join(FIXTURES_DIR, 'llm-score.json'), 'utf8');
+  });
+
+  beforeEach(async () => {
+    await resetTestDatabase(pool);
   });
 
   afterEach(async () => {

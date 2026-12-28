@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type pg from 'pg';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createAppRuntime } from '../../src/app.js';
 import {
   createLogger,
@@ -138,6 +138,10 @@ describe('app wiring integration', () => {
 
   beforeAll(async () => {
     llmFixtureText = await fs.readFile(path.join(FIXTURES_DIR, 'llm-score.json'), 'utf8');
+  });
+
+  beforeEach(async () => {
+    await resetTestDatabase(pool);
   });
 
   afterEach(async () => {

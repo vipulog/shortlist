@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { JobScoreDto, PreferencesDto, ScoringStatus } from '@shortlist/contracts';
 import express, { type Express } from 'express';
 import type pg from 'pg';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   createCsrfGuard,
   createErrorHandler,
@@ -389,6 +389,10 @@ describe('ingestion integration', () => {
   beforeAll(async () => {
     freehireFixture = await readFile(path.join(FIXTURES_DIR, 'freehire-search.json'), 'utf8');
     llmFixture = await readFile(path.join(FIXTURES_DIR, 'llm-score.json'), 'utf8');
+  });
+
+  beforeEach(async () => {
+    await resetTestDatabase(pool);
   });
 
   afterEach(async () => {
