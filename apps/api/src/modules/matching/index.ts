@@ -1,0 +1,41 @@
+export {
+  buildMatchPrompt,
+  computeResumeSetHash,
+  escapeClosingTags,
+  mapResumesToAliases,
+  sortActiveResumes,
+  truncateJdText,
+  type ActiveResumeInput,
+  type AliasedResume,
+  type BuiltMatchPrompt,
+  type JobForPrompt,
+} from './prompt.js';
+export {
+  CIRCUIT_BREAKER_THRESHOLD,
+  CircuitBreaker,
+  DEFAULT_LLM_TIMEOUT_MS,
+  DEFAULT_MAX_COMPLETION_TOKENS,
+  LlmCallError,
+  RETRY_DELAYS_MS,
+  createLlmClient,
+  defaultSleep,
+  type CreateLlmClientOptions,
+  type LlmClient,
+  type LlmFailureKind,
+  type ScoreJobResult,
+  type SleepFn,
+} from './client.js';
+export {
+  MAX_ERROR_EXCERPT_CHARS,
+  MAX_RUN_ERRORS,
+  PAUSED_CIRCUIT_OPEN,
+  createMatchingService,
+  isScoreStale,
+  type BatchScoreResult,
+  type JobForScoring,
+  type MatchingService,
+  type MatchingServiceDeps,
+  type RecordJobScoreInput,
+  type ScoringContext,
+} from './service.js';
+export { createMatchingRouter } from './router.js';
