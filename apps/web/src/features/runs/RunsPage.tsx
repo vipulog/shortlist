@@ -377,9 +377,17 @@ export function RunsPage() {
                     </td>
                   </tr>
                   {run.errors.length > 0 ? (
-                    <tr className="border-b border-border bg-warning-tint/40 last:border-b-0">
+                    <tr
+                      className={`border-b border-border last:border-b-0 ${
+                        run.status === 'failed' ? 'bg-danger-tint/40' : 'bg-warning-tint/40'
+                      }`}
+                    >
                       <td colSpan={10} className="px-4 py-2.5">
-                        <div className="text-label font-medium text-warning">
+                        <div
+                          className={`text-label font-medium ${
+                            run.status === 'failed' ? 'text-danger' : 'text-warning'
+                          }`}
+                        >
                           Errors ({formatNumber(run.errors.length)})
                         </div>
                         <ul className="mt-1 space-y-1 text-label text-ink">

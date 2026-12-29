@@ -145,6 +145,49 @@ describe('RunsPage', () => {
     expect(screen.getByText('5 calls')).toBeInTheDocument();
     expect(screen.getByText(xssError)).toBeInTheDocument();
     expect(document.querySelector('img')).toBeNull();
+    const errorHeading = screen.getByText('Errors (1)');
+    expect(errorHeading).toHaveClass('text-warning');
+    expect(errorHeading.closest('tr')).toHaveClass('bg-warning-tint/40');
+  });
+
+  it('styles failed run error sub-rows with danger tokens', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === '/api/preferences') {
+          return jsonResponse(DEFAULT_PREFS);
+        }
+        return jsonResponse([
+          makeRun({
+            id: 'failed-run',
+            status: 'failed',
+            counts: {
+              fetched: 0,
+              droppedExcluded: 0,
+              deduped: 0,
+              inserted: 0,
+              scored: 0,
+              failedScoring: 0,
+              deferredBacklog: 0,
+            },
+            llmCalls: 0,
+            llmInputTokens: 0,
+            llmOutputTokens: 0,
+            errors: ['Provider request timed out'],
+          }),
+        ]);
+      }),
+    );
+
+    renderWithQueryClient();
+
+    const errorHeading = await screen.findByText('Errors (1)');
+    expect(screen.getByText('Provider request timed out')).toBeInTheDocument();
+    expect(errorHeading).toHaveClass('text-danger');
+    expect(errorHeading.closest('tr')).toHaveClass('bg-danger-tint/40');
+    const failedBadges = screen.getAllByText('Failed', { selector: 'span' });
+    expect(failedBadges).toHaveLength(1);
+    expect(failedBadges[0]).toHaveClass('bg-danger-tint', 'text-danger');
   });
 
   it('disables actions while running, polls every 2s, stops on terminal status, and invalidates caches', async () => {

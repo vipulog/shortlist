@@ -116,7 +116,7 @@ Warm neutral paper and ink grounds the workspace, with muted semantic tints for 
 ### Semantic
 
 - **Positive** (`#1f6f4a` on `#edf7f1`): Strong match scores and positive pipeline outcomes.
-- **Warning** (`#9a5b13` on `#fdf4e7`): Posting warning signs (pay gaps, bonds, shift/location mismatches) and overdue follow-ups.
+- **Warning** (`#9a5b13` on `#fdf4e7`): Posting warning signs (pay gaps, bonds, shift/location mismatches), overdue follow-ups, and partial or degraded runs.
 - **Danger** (`#a62b2b` on `#fceeed`): Critical alerts, failed runs, and destructive actions.
 - **Info** (`#255785` on `#eef4fa`): Active interview/screening states and neutral informational badges.
 
