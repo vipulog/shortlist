@@ -361,7 +361,7 @@ describe('createLlmClient', () => {
     }
   });
 
-  it('keeps HTTP 400 per-job without classifying as auth_or_quota', async () => {
+  it('keeps HTTP 400 per-job without tripping the circuit breaker', async () => {
     let calls = 0;
     stub = await startStubServer((_req, res) => {
       calls += 1;
@@ -391,11 +391,13 @@ describe('createLlmClient', () => {
 
     expect(calls).toBe(1);
     expect(caught).toBeInstanceOf(LlmCallError);
-    expect((caught as LlmCallError).kind).toBe('server_or_network');
+    expect((caught as LlmCallError).kind).toBe('bad_request');
     expect((caught as LlmCallError).status).toBe(400);
 
     const breaker = new CircuitBreaker();
-    expect(breaker.recordFailure((caught as LlmCallError).kind)).toBe(false);
+    for (let i = 0; i < 6; i += 1) {
+      expect(breaker.recordFailure((caught as LlmCallError).kind)).toBe(false);
+    }
     expect(breaker.isOpen).toBe(false);
   });
 });

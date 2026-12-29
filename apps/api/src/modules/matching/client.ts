@@ -15,7 +15,8 @@ export const DEFAULT_MAX_COMPLETION_TOKENS = 4096;
 export const RETRY_DELAYS_MS = [1000, 3000] as const;
 export const CIRCUIT_BREAKER_THRESHOLD = 5;
 
-export type LlmFailureKind = 'auth_or_quota' | 'server_or_network' | 'bad_output' | 'aborted';
+export type LlmFailureKind =
+  'auth_or_quota' | 'server_or_network' | 'bad_output' | 'bad_request' | 'aborted';
 
 export class LlmCallError extends Error {
   readonly kind: LlmFailureKind;
@@ -169,6 +170,9 @@ function classifyError(error: unknown, signal?: AbortSignal): LlmFailureKind {
     QUOTA_ERROR_PATTERN.test(message)
   ) {
     return 'auth_or_quota';
+  }
+  if (status === 400) {
+    return 'bad_request';
   }
   return 'server_or_network';
 }

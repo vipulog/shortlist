@@ -125,7 +125,7 @@ function formatSafeError(logger: Logger, error: unknown): string {
 
 function mapLlmErrorToHttpStatus(error: unknown): number {
   if (error instanceof LlmCallError) {
-    if (error.kind === 'bad_output' || error.status === 502) {
+    if (error.kind === 'bad_output' || error.kind === 'bad_request' || error.status === 502) {
       return 502;
     }
   }
