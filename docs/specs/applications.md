@@ -6,6 +6,7 @@ User-owned application workflow transitions (`PATCH /api/applications/:jobId`), 
 
 ## Behavior & Invariants
 
+- **Validation:** Reject invalid `PATCH /api/applications/:jobId` request bodies (with `fieldErrors`), malformed JSON, and invalid UUID `:jobId` values (PG `22P02` mapped by the central error handler) with `400 VALIDATION_ERROR`.
 - **Unrestricted transitions (last-write-wins):** Any status in `APPLICATION_STATUSES` can transition to any other status without optimistic locking.
 - **Transactional update:** Lock the `applications` row with `SELECT ... FOR UPDATE`; return `404 NOT_FOUND` if missing.
 - **`applied_at`:** Set once via `COALESCE(applied_at, now())` when entering any status in `APPLIED_STATUSES`. Reopening to `new` or `saved` preserves the existing `applied_at`.

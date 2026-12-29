@@ -2,20 +2,20 @@
 
 ## Goal
 
-Manage up to 5 uploaded PDF resumes per owner with strict validation, exact contact-info-redacted text preview, safe file replacement/deletion, and authenticated downloads.
+Manage up to `maxResumes` (default 5) uploaded PDF resumes per owner with strict validation, exact contact-info-redacted text preview, safe file replacement/deletion, and authenticated downloads.
 
 ## Requirements
 
-- **Limits & upload:** Accept `multipart/form-data` via `multer@^2.5.0` `diskStorage` in `DATA_DIR/tmp` (`0700`) with `fileSize: maxResumeBytes` (5 MB default), `files: 1`, `fields: 5`, `fieldSize: 16384`, `parts: 6`.
+- **Limits & upload:** Accept `multipart/form-data` staged on disk in `DATA_DIR/tmp` (`0700`) with `fileSize: maxResumeBytes` (5 MB default), `files: 1`, `fields: 5`, `fieldSize: 16384`, `parts: 6`. Reject uploads exceeding `maxResumeBytes` with `413 VALIDATION_ERROR`. Reject empty files (`<= 0` bytes), missing file on `POST`, invalid UUID `:id`, invalid label, and other upload-limit violations with `400 VALIDATION_ERROR`.
 - **Active-run lock:** Reject `POST`, `PUT`, and `DELETE` with `409 CONFLICT` while any `ingest_runs` row has `status = 'running'`.
 - **Validation:**
-  - Verify first 5 bytes equal `%PDF-` (reject non-PDF with `400`).
+  - Verify first 5 bytes equal `%PDF-` (reject non-PDF with `400 VALIDATION_ERROR`).
   - Reject duplicate `sha256` with `409 CONFLICT` (`PUT` excludes `id <> $2`).
-  - Parse PDF bytes via `unpdf` v3 on a copied `Uint8Array` and destroy the loading task in `finally`.
+  - Parse PDF bytes safely and release parser resources in `finally`.
   - Reject encrypted PDFs, `> 10` pages, and `< 200` non-whitespace extracted characters with `422 UNPROCESSABLE_ENTITY`.
 - **Redaction & cap:** Strip emails, phone numbers, and URLs (including GitHub/social links), then cap at `maxResumeChars` (6,000 default). Label honestly as contact-info redaction.
-- **Create (`POST /api/resumes`):** Lock `users WHERE id = 1 FOR UPDATE`, enforce `COUNT(*) < maxResumes` (`409` on 6th), move PDF to `DATA_DIR/resumes/{uuid}.pdf` (mode `0600`), and unlink on DB rollback.
-- **Update (`PUT /api/resumes/:id`):** Support label-only edits (multipart or JSON) and stage-then-swap PDF replacement preserving `id`. When the file changes, null out `job_scores.recommended_resume_id` and `applications.chosen_resume_id` referencing `id` while preserving `*_resume_label` snapshots. Unlink old file after commit, or new file on DB failure.
-- **Delete (`DELETE /api/resumes/:id`):** Hard-delete DB row first (preserving `*_resume_label` snapshots via `ON DELETE SET NULL`), then unlink file; return `204`.
-- **Download (`GET /api/resumes/:id/file`):** Authenticated download via `lstat` + `O_NOFOLLOW` with `Content-Type: application/pdf`, `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, and `Content-Security-Policy: sandbox`.
-- **Module exports:** Export `getActiveResumes(pool)` and `computeResumeSetHash(resumes)` (SHA-256 of sorted `(id, sha256)`, excluding mutable `label`).
+- **Create (`POST /api/resumes`):** Lock `users WHERE id = 1 FOR UPDATE`, enforce `COUNT(*) < maxResumes` (`409 CONFLICT` when limit is reached), move PDF to `DATA_DIR/resumes/{uuid}.pdf` (mode `0600`), and unlink on DB rollback.
+- **Update (`PUT /api/resumes/:id`):** Support label-only edits (multipart or JSON) and stage-then-swap PDF replacement preserving `id`; return `404 NOT_FOUND` if missing. When the file changes, null out `job_scores.recommended_resume_id` and `applications.chosen_resume_id` referencing `id` while preserving `*_resume_label` snapshots. Unlink old file after commit, or new file on DB failure.
+- **Delete (`DELETE /api/resumes/:id`):** Hard-delete DB row first (preserving `*_resume_label` snapshots via `ON DELETE SET NULL`), then unlink file; return `404 NOT_FOUND` if missing, or `204` on success.
+- **Download (`GET /api/resumes/:id/file`):** Authenticated download via `lstat` + `O_NOFOLLOW` with `Content-Type: application/pdf`, `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, and `Content-Security-Policy: sandbox`; return `404 NOT_FOUND` if missing.
+- **Resume-set hashing:** Provide active-resume lookup and a deterministic resume-set hash (SHA-256 of sorted `(id, sha256)`, excluding mutable `label`).
