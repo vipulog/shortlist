@@ -76,9 +76,6 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Typecheck E2E
-        run: ./node_modules/.bin/tsc -p tests/e2e/tsconfig.json --noEmit
-
       - name: Unit tests
         run: pnpm test:unit
 

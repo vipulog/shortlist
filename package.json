@@ -12,7 +12,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "pnpm --filter @shortlist/contracts build && eslint .",
-    "typecheck": "pnpm --filter @shortlist/contracts build && pnpm --filter @shortlist/contracts typecheck && pnpm --filter @shortlist/api typecheck && pnpm --filter @shortlist/web typecheck",
+    "typecheck": "pnpm --filter @shortlist/contracts build && pnpm --filter @shortlist/contracts typecheck && pnpm --filter @shortlist/api typecheck && pnpm --filter @shortlist/web typecheck && tsc -p tests/e2e/tsconfig.json --noEmit",
     "test:unit": "pnpm --filter @shortlist/contracts build && pnpm --filter @shortlist/contracts test:unit && pnpm --filter @shortlist/api test:unit && pnpm --filter @shortlist/web test:unit",
     "test:integration": "pnpm --filter @shortlist/contracts build && pnpm --filter @shortlist/api test:integration",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
