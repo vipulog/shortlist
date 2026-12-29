@@ -31,6 +31,8 @@ Single-user, self-hosted web application for discovering job postings, scoring t
 
    Leaving `LLM_BASE_URL`, `LLM_API_KEY`, or `LLM_MODEL` blank enables degraded boot: the server starts normally (`llmConfigured: false`) and scoring endpoints return `503` until configured.
 
+   The API scripts (`pnpm dev`, `pnpm db:migrate`, `pnpm db:migrate:down`, and `@shortlist/api` `start`) automatically load the repository-root `.env` via `--env-file-if-exists=../../.env` (using `tsx` for dev/migrate and `node` for `start`).
+
 3. Create your PostgreSQL databases (`shortlist` and `shortlist_test`), then run migrations:
 
    ```bash
