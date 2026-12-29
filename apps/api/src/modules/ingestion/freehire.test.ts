@@ -231,19 +231,22 @@ describe('createFreehireClient', () => {
     expect(result.jobs).toHaveLength(2);
   });
 
-  it('throws FreehireIgnoredParamsError on non-empty ignored_params or ignored_values', async () => {
-    let mode: 'params' | 'values' = 'params';
+  it('throws FreehireIgnoredParamsError on string or object ignored_params and ignored_values, while allowing null', async () => {
+    let mode: 'params' | 'objects' | 'values' | 'null' = 'params';
     stub = await startStubServer((_req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(
-        JSON.stringify({
-          data: [],
-          meta:
-            mode === 'params'
-              ? { total: 0, ignored_params: ['reality'] }
-              : { total: 0, ignored_values: { source_type: ['unknown'] } },
-        }),
-      );
+      const meta =
+        mode === 'params'
+          ? { total: 0, ignored_params: ['reality'] }
+          : mode === 'objects'
+            ? {
+                total: 0,
+                ignored_params: [{ param: 'sort', reason: 'unsupported' }, 'q_fields'],
+              }
+            : mode === 'values'
+              ? { total: 0, ignored_values: { source_type: ['unknown'] } }
+              : { total: 0, ignored_params: null, ignored_values: null };
+      res.end(JSON.stringify({ data: [], meta }));
     });
 
     const client = createFreehireClient({
@@ -261,7 +264,27 @@ describe('createFreehireClient', () => {
         countriesOnly: false,
         maxPagesPerPhrase: 1,
       }),
-    ).rejects.toBeInstanceOf(FreehireIgnoredParamsError);
+    ).rejects.toMatchObject({
+      name: 'FreehireIgnoredParamsError',
+      ignoredParams: ['reality'],
+      message: expect.stringContaining('ignored_params=reality'),
+    });
+
+    mode = 'objects';
+    await expect(
+      client.searchPhrase({
+        phrase: 'node',
+        country: 'in',
+        sourceTypes: ['ats'],
+        openWithinDays: 14,
+        countriesOnly: false,
+        maxPagesPerPhrase: 1,
+      }),
+    ).rejects.toMatchObject({
+      name: 'FreehireIgnoredParamsError',
+      ignoredParams: ['sort', 'q_fields'],
+      message: expect.stringContaining('ignored_params=sort,q_fields'),
+    });
 
     mode = 'values';
     await expect(
@@ -274,5 +297,16 @@ describe('createFreehireClient', () => {
         maxPagesPerPhrase: 1,
       }),
     ).rejects.toBeInstanceOf(FreehireIgnoredParamsError);
+
+    mode = 'null';
+    const empty = await client.searchPhrase({
+      phrase: 'node',
+      country: 'in',
+      sourceTypes: ['ats'],
+      openWithinDays: 14,
+      countriesOnly: false,
+      maxPagesPerPhrase: 1,
+    });
+    expect(empty.jobs).toEqual([]);
   });
 });

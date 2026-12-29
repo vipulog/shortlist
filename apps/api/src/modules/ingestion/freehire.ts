@@ -20,14 +20,19 @@ const freehireItemSchema = z.object({
   posted_at: z.string().nullable().optional(),
 });
 
+const ignoredParamEntrySchema = z.union([z.string(), z.object({ param: z.string() })]);
+
 const freehireResponseSchema = z.object({
   data: z.array(freehireItemSchema),
   meta: z.object({
     total: z.number().int().nonnegative().optional(),
     limit: z.number().int().positive().optional(),
     offset: z.number().int().nonnegative().optional(),
-    ignored_params: z.array(z.string()).optional(),
-    ignored_values: z.union([z.array(z.unknown()), z.record(z.string(), z.unknown())]).optional(),
+    ignored_params: z.array(ignoredParamEntrySchema).nullable().optional(),
+    ignored_values: z
+      .union([z.array(z.unknown()), z.record(z.string(), z.unknown())])
+      .nullable()
+      .optional(),
   }),
 });
 
@@ -297,8 +302,11 @@ export function createFreehireClient(options: CreateFreehireClientOptions): Free
       const rawPayload: unknown = await response.json();
       const parsed = freehireResponseSchema.parse(rawPayload);
 
-      const ignoredParams = parsed.meta.ignored_params ?? [];
-      const ignoredValues = parsed.meta.ignored_values;
+      const rawIgnoredParams = parsed.meta.ignored_params ?? [];
+      const ignoredParams = rawIgnoredParams.map((entry) =>
+        typeof entry === 'string' ? entry : entry.param,
+      );
+      const ignoredValues = parsed.meta.ignored_values ?? undefined;
       if (ignoredParams.length > 0 || hasNonEmptyIgnoredValues(ignoredValues)) {
         providerRequests.push({
           phrase: params.phrase,
