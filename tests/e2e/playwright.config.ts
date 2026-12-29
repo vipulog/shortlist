@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
@@ -13,7 +14,9 @@ const WEB_ORIGIN = 'http://127.0.0.1:4173';
 function requireTestDatabaseUrl(): string {
   const rawUrl = process.env['TEST_DATABASE_URL'];
   if (!rawUrl || rawUrl.trim() === '') {
-    throw new Error('TEST_DATABASE_URL is required and must point to a database ending in _test.');
+    throw new Error(
+      'TEST_DATABASE_URL is required and must point to a database ending in _test. Export it in your shell (or source .env); .env is not loaded automatically.',
+    );
   }
   const dbName = new URL(rawUrl).pathname.replace(/^\/+/, '');
   if (!dbName.endsWith('_test')) {
@@ -22,7 +25,19 @@ function requireTestDatabaseUrl(): string {
   return rawUrl;
 }
 
+function requireBuildArtifacts(): void {
+  const missing = ['apps/api/dist/server.js', 'apps/web/dist/index.html'].filter(
+    (relativePath) => !existsSync(path.join(REPO_ROOT, relativePath)),
+  );
+  if (missing.length > 0) {
+    throw new Error(
+      `Missing build output (${missing.join(', ')}). Run pnpm build before pnpm test:e2e.`,
+    );
+  }
+}
+
 const testDatabaseUrl = requireTestDatabaseUrl();
+requireBuildArtifacts();
 
 export default defineConfig({
   testDir: E2E_DIR,

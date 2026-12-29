@@ -2,7 +2,9 @@ import pg from 'pg';
 
 export function assertTestDatabaseUrl(rawUrl: string | undefined): string {
   if (!rawUrl || rawUrl.trim() === '') {
-    throw new Error('TEST_DATABASE_URL is required for integration tests');
+    throw new Error(
+      'TEST_DATABASE_URL is required for integration tests. Export it in your shell (or source .env); .env is not loaded automatically.',
+    );
   }
   const parsed = new URL(rawUrl);
   const dbName = parsed.pathname.replace(/^\/+/, '');

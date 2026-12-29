@@ -56,8 +56,8 @@ All workspace commands live in `package.json`:
 - `pnpm lint` — builds contracts and runs ESLint flat config
 - `pnpm typecheck` — builds contracts and runs `tsc --noEmit` across all packages
 - `pnpm test:unit` — runs unit tests in contracts, api, and web
-- `pnpm test:integration` — runs API integration tests against `TEST_DATABASE_URL` (must end with `_test`)
-- `pnpm test:e2e` — runs offline Playwright smoke tests
+- `pnpm test:integration` — runs API integration tests against `TEST_DATABASE_URL` (must end with `_test`; export it in your shell because `.env` is not loaded automatically)
+- `pnpm test:e2e` — runs offline Playwright smoke tests (requires `TEST_DATABASE_URL` ending with `_test` exported in your shell since `.env` is not loaded automatically, a prior `pnpm build`, and Playwright Chromium via `pnpm exec playwright install chromium`)
 - `pnpm check` — runs build, format check, lint, typecheck, unit, and integration tests
 
 ## Backups & Operations
