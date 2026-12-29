@@ -101,4 +101,47 @@ describe('PreferencesSection', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/Fix the highlighted fields/i);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it('shows dynamic fetch budget readout, overlap hint, aggregator warning, and opt-in non-dev exclusions', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              ...INITIAL_PREFS,
+              targetSearchPhrases: ['backend engineer', 'backend developer'],
+              excludedTitleWords: ['Intern'],
+              runLimits: {
+                maxFetchedPerRun: 420,
+                maxJobsScoredPerRun: 35,
+                maxPagesPerPhrase: 2,
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+      ),
+    );
+
+    renderPreferences();
+
+    expect(
+      await screen.findByText('2 phrases · up to 400 fetched/run · 35 scored/run'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/share the same base words/i)).toBeInTheDocument();
+    expect(screen.getByText(/~3× volume, reposts, and unrelated titles/i)).toBeInTheDocument();
+
+    const phrasesInput = screen.getByLabelText('Target search phrases');
+    await user.type(phrasesInput, '\ngo engineer');
+    expect(
+      screen.getByText('3 phrases · up to 420 fetched/run · 35 scored/run'),
+    ).toBeInTheDocument();
+
+    const excludedInput = screen.getByLabelText('Excluded title words');
+    expect(excludedInput).toHaveValue('Intern');
+
+    await user.click(screen.getByRole('button', { name: '+ Common non-dev' }));
+    expect(excludedInput).toHaveValue('Intern\nrecruiter\npayroll\nhr\nsales\ncivil\ngarments');
+  });
 });

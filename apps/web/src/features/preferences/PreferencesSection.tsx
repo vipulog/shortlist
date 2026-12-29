@@ -8,14 +8,93 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { ApiClientError, apiRequest } from '../../app/api-client.js';
 
+const FREEHIRE_MAX_PAGE_SIZE = 100;
+
+const COMMON_NON_DEV_EXCLUSIONS = [
+  'recruiter',
+  'payroll',
+  'hr',
+  'sales',
+  'civil',
+  'garments',
+  'intern',
+] as const;
+
+const ROLE_SUFFIX_WORDS = new Set([
+  'developer',
+  'engineer',
+  'eng',
+  'dev',
+  'senior',
+  'junior',
+  'lead',
+  'staff',
+  'principal',
+  'mid',
+  'associate',
+  'the',
+  'and',
+  'for',
+  'of',
+  'in',
+]);
+
 const SOURCE_TYPE_LABELS: Record<FreehireSourceType, { title: string; hint: string }> = {
   ats: { title: 'ATS boards', hint: 'Greenhouse, Lever, Ashby, and similar systems.' },
   company: { title: 'Company pages', hint: 'Direct employer career sites.' },
   aggregator: {
     title: 'Aggregators',
-    hint: 'Broader coverage (includes job boards like LinkedIn).',
+    hint: 'Job boards like LinkedIn — expect ~3× volume, reposts, and unrelated titles.',
   },
 };
+
+function findPhraseOverlapHint(phrases: readonly string[]): string | null {
+  const seenBaseSignatures = new Map<string, string>();
+  let hasBroadQa = false;
+
+  for (const phrase of phrases) {
+    const trimmed = phrase.trim();
+    if (!trimmed) {
+      continue;
+    }
+    const tokens = trimmed
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((token) => token.length > 0);
+    if (tokens.length === 1 && tokens[0] === 'qa') {
+      hasBroadQa = true;
+    }
+    const baseTokens = Array.from(new Set(tokens.filter((token) => !ROLE_SUFFIX_WORDS.has(token))));
+    if (baseTokens.length === 0) {
+      continue;
+    }
+    baseTokens.sort();
+    const signature = baseTokens.join(' ');
+    const prior = seenBaseSignatures.get(signature);
+    if (prior && prior.toLowerCase() !== trimmed.toLowerCase()) {
+      return `Overlap hint: "${prior}" and "${trimmed}" share the same base words and divide your per-run fetch budget.`;
+    }
+    seenBaseSignatures.set(signature, trimmed);
+  }
+
+  if (hasBroadQa) {
+    return 'Tip: broad single-word "QA" can match unrelated titles; consider a tighter phrase like "QA engineer".';
+  }
+  return null;
+}
+
+function appendUniqueWords(raw: string, wordsToAdd: readonly string[]): string {
+  const existing = parseLines(raw);
+  const seen = new Set(existing.map((word) => word.toLowerCase()));
+  const next = [...existing];
+  for (const word of wordsToAdd) {
+    if (!seen.has(word.toLowerCase())) {
+      seen.add(word.toLowerCase());
+      next.push(word);
+    }
+  }
+  return next.join('\n');
+}
 
 function parseLines(raw: string): string[] {
   return raw
@@ -60,6 +139,14 @@ function PreferencesForm({ initial, initialSavedNotice, onSaved }: PreferencesFo
   const [savedNotice, setSavedNotice] = useState(initialSavedNotice);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+
+  const parsedPhrases = parseLines(phrasesText);
+  const phraseCount = parsedPhrases.length;
+  const maxFetchPotential = Math.min(
+    phraseCount * initial.runLimits.maxPagesPerPhrase * FREEHIRE_MAX_PAGE_SIZE,
+    initial.runLimits.maxFetchedPerRun,
+  );
+  const overlapHint = findPhraseOverlapHint(parsedPhrases);
 
   function toggleSourceType(sourceType: FreehireSourceType) {
     setSavedNotice(false);
@@ -142,17 +229,36 @@ function PreferencesForm({ initial, initialSavedNotice, onSaved }: PreferencesFo
           className="mt-1 block w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         />
         <p className="mt-1 text-label text-ink-muted">
-          One phrase per line (up to 50). Include seniority terms here when needed.
+          One phrase per line (up to 50). Matches job titles ranked by relevance; prefer concise
+          terms over duplicate Developer/Engineer pairs.
         </p>
+        <p className="mt-1 text-label text-ink-secondary tabular-nums">
+          {phraseCount} {phraseCount === 1 ? 'phrase' : 'phrases'} · up to{' '}
+          {maxFetchPotential.toLocaleString()} fetched/run ·{' '}
+          {initial.runLimits.maxJobsScoredPerRun.toLocaleString()} scored/run
+        </p>
+        {overlapHint ? <p className="mt-1 text-label text-warning">{overlapHint}</p> : null}
         {fieldErrors['targetSearchPhrases']?.[0] ? (
           <p className="mt-1 text-label text-danger">{fieldErrors['targetSearchPhrases'][0]}</p>
         ) : null}
       </div>
 
       <div>
-        <label htmlFor="pref-excluded" className="block text-label font-medium text-ink">
-          Excluded title words
-        </label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor="pref-excluded" className="block text-label font-medium text-ink">
+            Excluded title words
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              setSavedNotice(false);
+              setExcludedText((prev) => appendUniqueWords(prev, COMMON_NON_DEV_EXCLUSIONS));
+            }}
+            className="inline-flex h-6 items-center rounded-sm border border-border-strong bg-surface px-2 text-label font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            + Common non-dev
+          </button>
+        </div>
         <textarea
           id="pref-excluded"
           rows={3}
