@@ -68,16 +68,6 @@ function hasTruncatedProviderRequest(run: IngestRunDto): boolean {
   });
 }
 
-function isRunFetchCapped(run: IngestRunDto, maxFetchedPerRun: number | undefined): boolean {
-  if (run.trigger !== 'manual') {
-    return false;
-  }
-  if (maxFetchedPerRun !== undefined) {
-    return run.counts.fetched >= maxFetchedPerRun;
-  }
-  return hasTruncatedProviderRequest(run);
-}
-
 export function RunsPage() {
   const queryClient = useQueryClient();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -97,7 +87,6 @@ export function RunsPage() {
 
   const runs = runsQuery.data;
   const preferences = preferencesQuery.data;
-  const maxFetchedPerRun = preferences?.runLimits.maxFetchedPerRun;
   const hasRunning = Boolean(runs?.some((run) => run.status === 'running'));
 
   useEffect(() => {
@@ -344,7 +333,7 @@ export function RunsPage() {
                           {run.phrases.join(', ')}
                         </div>
                       ) : null}
-                      {isRunFetchCapped(run, maxFetchedPerRun) ? (
+                      {run.fetchCapped ? (
                         <div className="mt-1.5 inline-flex rounded-[4px] bg-info-tint px-1.5 py-0.5 text-[0.75rem] font-medium text-info">
                           {hasTruncatedProviderRequest(run)
                             ? 'Fetch cap reached — more matches available'

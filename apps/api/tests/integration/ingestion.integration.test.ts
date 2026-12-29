@@ -824,6 +824,7 @@ describe('ingestion integration', () => {
     expect(run?.status).toBe('completed');
     expect(run?.errors).toEqual([]);
     expect(run?.counts.fetched).toBe(500);
+    expect(run?.fetchCapped).toBe(true);
     expect(run?.counts.inserted).toBe(500);
     expect(run?.counts.scored).toBe(1);
     expect(run?.counts.deferredBacklog).toBe(499);

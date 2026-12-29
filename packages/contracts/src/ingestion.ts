@@ -25,6 +25,7 @@ export const ingestRunSchema = z.object({
   status: ingestStatusSchema,
   phrases: z.array(z.string()),
   counts: ingestCountsSchema,
+  fetchCapped: z.boolean(),
   providerRequests: z.array(z.record(z.string(), z.unknown())),
   llmCalls: z.number().int().nonnegative(),
   llmInputTokens: z.number().int().nonnegative(),

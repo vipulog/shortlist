@@ -87,6 +87,7 @@ type IngestRunRow = {
   status: IngestStatus;
   phrases_json: string[];
   counts_json: IngestCounts;
+  fetch_capped: boolean;
   provider_requests_json: Record<string, unknown>[];
   llm_calls: number;
   llm_input_tokens: number;
@@ -123,6 +124,7 @@ function mapRunRow(row: IngestRunRow): IngestRunDto {
       failedScoring: row.counts_json?.failedScoring ?? 0,
       deferredBacklog: row.counts_json?.deferredBacklog ?? 0,
     },
+    fetchCapped: row.fetch_capped,
     providerRequests: Array.isArray(row.provider_requests_json) ? row.provider_requests_json : [],
     llmCalls: row.llm_calls,
     llmInputTokens: row.llm_input_tokens,
@@ -223,6 +225,7 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
     payload: {
       phrases: readonly string[];
       counts: IngestCounts;
+      fetchCapped: boolean;
       providerRequests: readonly ProviderRequestRecord[];
       llmCalls: number;
       llmInputTokens: number;
@@ -234,16 +237,18 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
       `UPDATE ingest_runs
        SET phrases_json = $2::jsonb,
            counts_json = $3::jsonb,
-           provider_requests_json = $4::jsonb,
-           llm_calls = $5,
-           llm_input_tokens = $6,
-           llm_output_tokens = $7,
-           errors_json = $8::jsonb
+           fetch_capped = $4,
+           provider_requests_json = $5::jsonb,
+           llm_calls = $6,
+           llm_input_tokens = $7,
+           llm_output_tokens = $8,
+           errors_json = $9::jsonb
        WHERE id = $1`,
       [
         runId,
         JSON.stringify(payload.phrases),
         JSON.stringify(payload.counts),
+        payload.fetchCapped,
         JSON.stringify(payload.providerRequests),
         payload.llmCalls,
         payload.llmInputTokens,
@@ -259,6 +264,7 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
       status: Exclude<IngestStatus, 'running'>;
       phrases: readonly string[];
       counts: IngestCounts;
+      fetchCapped: boolean;
       providerRequests: readonly ProviderRequestRecord[];
       llmCalls: number;
       llmInputTokens: number;
@@ -271,11 +277,12 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
        SET status = $2,
            phrases_json = $3::jsonb,
            counts_json = $4::jsonb,
-           provider_requests_json = $5::jsonb,
-           llm_calls = $6,
-           llm_input_tokens = $7,
-           llm_output_tokens = $8,
-           errors_json = $9::jsonb,
+           fetch_capped = $5,
+           provider_requests_json = $6::jsonb,
+           llm_calls = $7,
+           llm_input_tokens = $8,
+           llm_output_tokens = $9,
+           errors_json = $10::jsonb,
            finished_at = now()
        WHERE id = $1`,
       [
@@ -283,6 +290,7 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
         payload.status,
         JSON.stringify(payload.phrases),
         JSON.stringify(payload.counts),
+        payload.fetchCapped,
         JSON.stringify(payload.providerRequests),
         payload.llmCalls,
         payload.llmInputTokens,
@@ -304,6 +312,7 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
     }
 
     const counts = emptyCounts();
+    let fetchCapped = false;
     let phrases: string[] = [];
     const providerRequests: ProviderRequestRecord[] = [];
     const errors: string[] = [];
@@ -427,9 +436,12 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
           }
         }
 
+        fetchCapped = counts.fetched >= maxFetchedPerRun;
+
         await persistRunProgress(runId, {
           phrases,
           counts,
+          fetchCapped,
           providerRequests,
           llmCalls,
           llmInputTokens,
@@ -480,6 +492,7 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
           status,
           phrases,
           counts,
+          fetchCapped,
           providerRequests,
           llmCalls,
           llmInputTokens,
@@ -521,7 +534,7 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
   async function listRuns(limit = 50): Promise<IngestRunDto[]> {
     const safeLimit = Math.max(1, Math.min(100, Math.floor(limit)));
     const result = await deps.pool.query<IngestRunRow>(
-      `SELECT id, trigger, status, phrases_json, counts_json, provider_requests_json,
+      `SELECT id, trigger, status, phrases_json, counts_json, fetch_capped, provider_requests_json,
               llm_calls, llm_input_tokens, llm_output_tokens, errors_json, started_at, finished_at
        FROM ingest_runs
        ORDER BY started_at DESC, id DESC
@@ -533,7 +546,7 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
 
   async function getRunById(runId: string): Promise<IngestRunDto | null> {
     const result = await deps.pool.query<IngestRunRow>(
-      `SELECT id, trigger, status, phrases_json, counts_json, provider_requests_json,
+      `SELECT id, trigger, status, phrases_json, counts_json, fetch_capped, provider_requests_json,
               llm_calls, llm_input_tokens, llm_output_tokens, errors_json, started_at, finished_at
        FROM ingest_runs
        WHERE id = $1`,

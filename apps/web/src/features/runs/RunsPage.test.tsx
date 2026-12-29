@@ -37,6 +37,7 @@ function makeRun(overrides: Partial<IngestRunDto> = {}): IngestRunDto {
       failedScoring: 0,
       deferredBacklog: 1,
     },
+    fetchCapped: false,
     providerRequests: [],
     llmCalls: 5,
     llmInputTokens: 6200,
@@ -246,6 +247,7 @@ describe('RunsPage', () => {
           makeRun({
             id: 'capped-run',
             status: 'completed',
+            fetchCapped: true,
             counts: {
               fetched: 500,
               droppedExcluded: 10,
@@ -305,5 +307,54 @@ describe('RunsPage', () => {
     const capNotices = screen.getAllByText('Fetch cap reached — more matches available');
     expect(capNotices).toHaveLength(1);
     expect(screen.queryByText(/Errors \(/)).not.toBeInTheDocument();
+  });
+
+  it('uses persisted fetchCapped rather than comparing against current maxFetchedPerRun', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === '/api/preferences') {
+          return jsonResponse({
+            ...DEFAULT_PREFS,
+            runLimits: {
+              ...DEFAULT_PREFS.runLimits,
+              maxFetchedPerRun: 10,
+            },
+          });
+        }
+        return jsonResponse([
+          makeRun({
+            id: 'historical-uncapped',
+            fetchCapped: false,
+            counts: {
+              fetched: 25,
+              droppedExcluded: 0,
+              deduped: 0,
+              inserted: 25,
+              scored: 25,
+              failedScoring: 0,
+              deferredBacklog: 0,
+            },
+          }),
+          makeRun({
+            id: 'historical-capped',
+            fetchCapped: true,
+            counts: {
+              fetched: 5,
+              droppedExcluded: 0,
+              deduped: 0,
+              inserted: 5,
+              scored: 5,
+              failedScoring: 0,
+              deferredBacklog: 0,
+            },
+          }),
+        ]);
+      }),
+    );
+
+    renderWithQueryClient();
+
+    expect(await screen.findAllByText('Fetch cap reached')).toHaveLength(1);
   });
 });

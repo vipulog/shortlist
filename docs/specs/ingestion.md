@@ -21,7 +21,7 @@ Discovery runs against `freehire`'s `/api/v1/agent/jobs/search` endpoint, single
   - `partial`: at least one fetch, insert, or score succeeded alongside errors or `failedScoring > 0`.
   - `failed`: fatal guard, network, or breaker abort before any work succeeded.
 - **Boot sweep:** Export `sweepInterruptedRuns(pool)` marking only `ingest_runs` rows with `status = 'running'` as `'failed'` with `'interrupted_by_restart'`; never modify `'pending'` jobs.
-- **Audit fields:** Track `counts` (`fetched`, `droppedExcluded`, `deduped`, `inserted`, `scored`, `failedScoring`, `deferredBacklog`), `providerRequests`, `llmCalls`, `llmInputTokens`, `llmOutputTokens`, and secret-redacted `errors`.
+- **Audit fields:** Return `id`, `trigger`, `status`, `phrases`, `counts` (`fetched`, `droppedExcluded`, `deduped`, `inserted`, `scored`, `failedScoring`, `deferredBacklog`), persisted `fetchCapped` (`true` when a `manual` run hits `MAX_FETCHED_PER_RUN`), `providerRequests`, `llmCalls`, `llmInputTokens`, `llmOutputTokens`, secret-redacted `errors`, `startedAt`, and `finishedAt`.
 
 ## API Contract
 
