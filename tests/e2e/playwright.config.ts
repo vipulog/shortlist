@@ -5,7 +5,7 @@ import { defineConfig } from '@playwright/test';
 const E2E_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(E2E_DIR, '../..');
 const E2E_DATA_DIR = '/tmp/shortlist-e2e-data';
-const API_PORT = process.env['E2E_API_PORT']?.trim() || process.env['API_PORT']?.trim() || '3000';
+const API_PORT = process.env['E2E_API_PORT']?.trim() || process.env['API_PORT']?.trim() || '3100';
 const STUB_ORIGIN = 'http://127.0.0.1:4199';
 const API_ORIGIN = `http://127.0.0.1:${API_PORT}`;
 const WEB_ORIGIN = 'http://127.0.0.1:4173';
