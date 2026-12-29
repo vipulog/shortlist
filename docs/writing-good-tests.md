@@ -17,7 +17,7 @@ Standards for unit, integration, and end-to-end tests in Shortlist. Tests are ju
   - Web component behavior: empty states, redacted preview display, `422` validation errors, `isStale` + re-score controls, summary strip navigation, and `401` handling without redirect loops.
 - **Integration tests (`*.integration.test.ts`):**
   - Real PostgreSQL 17 via `vitest.integration.config.ts` (`fileParallelism: false`).
-  - `globalSetup` is the sole owner of running migrations (`cli/migrate.ts --test`).
+  - `globalSetup` is the sole owner of running migrations (`runMigrations({ direction: 'up', useTestDb: true })` from `apps/api/src/cli/migrate.ts`).
   - Cover concurrency races (setup `409`, single-active run lock `409`, dual-index job upsert), rollback cleanup (failed DB write unlinks staged PDF), CSRF/auth enforcement, and status transition invariants (`applied_at`, `closed_at`, `follow_up_date`, events).
 - **E2E tests (`tests/e2e/**/*.spec.ts`):**
   - Offline Playwright flows against the built API, Vite preview server, and local stub server.
