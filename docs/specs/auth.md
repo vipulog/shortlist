@@ -12,9 +12,9 @@ Protect the single-owner Shortlist workspace with one-time setup, password login
 - **Cookie:** `shortlist_session` with `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=2592000`, and `Secure` gated by `COOKIE_SECURE`.
 - **Endpoints (`/api/auth`):**
   - `GET /status` (public, PII-free): returns `{ setupComplete, authenticated }`.
-  - `POST /setup` (public, rate-limited 10/15m): creates owner + default preferences + session, sets cookie, returns `201` `{ userId, email, llmConfigured }`, or `409` if already initialized.
-  - `POST /login` (public, rate-limited 10/15m): verifies credentials, creates session, sets cookie, returns `200` `{ userId, email, llmConfigured }`, or `401`.
-  - `POST /logout` (protected): deletes session row, clears cookie, returns `204`.
+  - `POST /setup` (public, shared `/setup` + `/login` rate limit of 10/15m): creates owner + default preferences + session, sets cookie, returns `201` `{ userId, email, llmConfigured }`, `400` on invalid payload, `403` on CSRF rejection, `409` if already initialized, or `429` when rate-limited.
+  - `POST /login` (public, shared `/setup` + `/login` rate limit of 10/15m): verifies credentials, prunes expired sessions, creates session, sets cookie, returns `200` `{ userId, email, llmConfigured }`, `400` on invalid payload, `401` on invalid credentials, `403` on CSRF rejection, or `429` when rate-limited.
+  - `POST /logout` (protected): deletes session row, clears cookie, returns `204` (`403` on CSRF rejection).
   - `GET /me` (protected): returns `200` `{ userId, email, llmConfigured }`.
 - **Frontend (`/setup`, `/login`):**
   - `/setup` redirects to `/login` once `setupComplete` is true.

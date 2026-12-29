@@ -7,8 +7,8 @@ Store the single owner's target search phrases, country, excluded title words, a
 ## Requirements
 
 - **Row semantics:** Stored in `preferences(id = 1)`. If missing on `GET`, initialize defaults matching `0001_init.sql` (`targetSearchPhrases: []`, `country: 'in'`, `excludedTitleWords: []`, `freehireSourceTypes: ['ats', 'company']`, `freehireOpenWithinDays: 14`, `freehireCountriesOnly: false`).
-- **Validation:** Validate `PUT` payloads strictly against `updatePreferencesSchema` from `@shortlist/contracts` (`targetSearchPhrases <= 50`, `excludedTitleWords <= 100`, `freehireSourceTypes` non-empty subset of `ats|company|aggregator`, `freehireOpenWithinDays` `1..365`, `country` `2..10`). Read-only `runLimits` (`maxFetchedPerRun`, `maxJobsScoredPerRun`, `maxPagesPerPhrase`) lives on `preferencesSchema` (`PreferencesDto`), not `updatePreferencesSchema`.
-- **Endpoints (`/api/preferences`):**
+- **Validation:** Validate `PUT` payloads with `updatePreferencesSchema` from `@shortlist/contracts` (plain `z.object`, strips unknown keys; invalid payloads return `400 VALIDATION_ERROR`). Bounds: `targetSearchPhrases` (`<= 50`, trimmed `1..160` chars each), `country` (trimmed `2..10`), `excludedTitleWords` (`<= 100`, trimmed `1..80` chars each), `freehireSourceTypes` (non-empty `1..3` items before deduplication from `ats|company|aggregator`), `freehireOpenWithinDays` (`1..365`), and `freehireCountriesOnly` (boolean). Read-only `updatedAt` and `runLimits` (`maxFetchedPerRun`, `maxJobsScoredPerRun`, `maxPagesPerPhrase`) live on `preferencesSchema` (`PreferencesDto`), not `updatePreferencesSchema`.
+- **Endpoints (`/api/preferences`, protected by `requireAuth`):**
   - `GET /`: returns `200 PreferencesDto` with server-attached `runLimits`.
   - `PUT /`: upserts `preferences(id = 1)` (deduplicating `freehireSourceTypes` preserving order) and returns `200 PreferencesDto` with server-attached `runLimits`.
 - **Module exports:** Export `getPreferences(pool)` and `updatePreferences(pool, input)` (returning `StoredPreferences = Omit<PreferencesDto, 'runLimits'>`), and `createPreferencesRouter(pool, runLimits)`.
