@@ -163,6 +163,8 @@ function classifyError(error: unknown, signal?: AbortSignal): LlmFailureKind {
   if (
     status === 401 ||
     status === 402 ||
+    status === 403 ||
+    status === 404 ||
     QUOTA_ERROR_PATTERN.test(code) ||
     QUOTA_ERROR_PATTERN.test(message)
   ) {

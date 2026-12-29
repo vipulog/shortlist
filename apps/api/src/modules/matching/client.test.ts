@@ -320,6 +320,84 @@ describe('createLlmClient', () => {
     expect((caught as LlmCallError).message).not.toContain('super-secret-key');
     expect((caught as LlmCallError).message).toContain('[REDACTED]');
   });
+
+  it('fast-trips 403 and 404 as auth_or_quota without retrying', async () => {
+    for (const status of [403, 404] as const) {
+      let calls = 0;
+      stub = await startStubServer((_req, res) => {
+        calls += 1;
+        res.writeHead(status, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            error: { message: status === 403 ? 'Forbidden' : 'Model not found' },
+          }),
+        );
+      });
+
+      const client = createLlmClient({
+        baseUrl: stub.baseUrl,
+        apiKey: 'test-key',
+        model: 'missing-model',
+        logger: createLogger(['test-key']),
+        sleep: async () => undefined,
+      });
+      const prompt = buildMatchPrompt({
+        resumes: [RESUME_A],
+        job: { title: 'Dev', company: 'Co', location: '', jdText: 'JD' },
+        maxJdChars: 20000,
+      });
+
+      await expect(client.scorePrompt(prompt)).rejects.toMatchObject({
+        name: 'LlmCallError',
+        kind: 'auth_or_quota',
+        status,
+      });
+      expect(calls).toBe(1);
+
+      const breaker = new CircuitBreaker();
+      expect(breaker.recordFailure('auth_or_quota')).toBe(true);
+      await stub.close();
+      stub = undefined;
+    }
+  });
+
+  it('keeps HTTP 400 per-job without classifying as auth_or_quota', async () => {
+    let calls = 0;
+    stub = await startStubServer((_req, res) => {
+      calls += 1;
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: { message: 'Invalid request payload' } }));
+    });
+
+    const client = createLlmClient({
+      baseUrl: stub.baseUrl,
+      apiKey: 'test-key',
+      model: 'stub-model',
+      logger: createLogger(['test-key']),
+      sleep: async () => undefined,
+    });
+    const prompt = buildMatchPrompt({
+      resumes: [RESUME_A],
+      job: { title: 'Dev', company: 'Co', location: '', jdText: 'JD' },
+      maxJdChars: 20000,
+    });
+
+    let caught: unknown;
+    try {
+      await client.scorePrompt(prompt);
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(calls).toBe(1);
+    expect(caught).toBeInstanceOf(LlmCallError);
+    expect((caught as LlmCallError).kind).toBe('server_or_network');
+    expect((caught as LlmCallError).status).toBe(400);
+
+    const breaker = new CircuitBreaker();
+    expect(breaker.recordFailure((caught as LlmCallError).kind)).toBe(false);
+    expect(breaker.isOpen).toBe(false);
+  });
 });
 
 describe('CircuitBreaker', () => {
