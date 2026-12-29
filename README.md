@@ -65,8 +65,17 @@ All workspace commands live in `package.json`:
 - **Manual password reset:** A CLI reset script is deferred. To reset the single owner password directly in PostgreSQL, generate an Argon2id hash with `@node-rs/argon2` and update `users` for `id = 1`, then clear active sessions:
 
   ```bash
-  NEW_HASH=$(node --input-type=module -e "import { hash } from '@node-rs/argon2'; console.log(await hash(process.argv[1]));" 'your-new-password')
-  psql "$DATABASE_URL" -v hash="$NEW_HASH" -c "BEGIN; UPDATE users SET password_hash = :'hash' WHERE id = 1; DELETE FROM sessions; COMMIT;"
+  # Ensure DATABASE_URL is exported in your shell (for example, from .env).
+  read -r -s -p "New password: " NEW_PASSWORD && echo
+  NEW_HASH=$(printf '%s' "$NEW_PASSWORD" | pnpm --filter @shortlist/api exec node --input-type=module -e "import { readFileSync } from 'node:fs'; import { hash } from '@node-rs/argon2'; process.stdout.write(await hash(readFileSync(0, 'utf8')));")
+  unset NEW_PASSWORD
+  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v hash="$NEW_HASH" <<'SQL'
+  BEGIN;
+  UPDATE users SET password_hash = :'hash' WHERE id = 1;
+  DELETE FROM sessions;
+  COMMIT;
+  SQL
+  unset NEW_HASH
   ```
 
-  Then sign in again via `/login`.
+  Confirm `psql` reports `UPDATE 1`, then sign in again via `/login`.
