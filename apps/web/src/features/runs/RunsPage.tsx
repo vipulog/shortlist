@@ -1,4 +1,9 @@
-import type { IngestRunCreatedDto, IngestRunDto, IngestStatus } from '@shortlist/contracts';
+import type {
+  IngestRunCreatedDto,
+  IngestRunDto,
+  IngestStatus,
+  PreferencesDto,
+} from '@shortlist/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Play, RefreshCw, RotateCcw } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
@@ -42,6 +47,29 @@ function formatNumber(value: number): string {
   return value.toLocaleString();
 }
 
+function hasTruncatedProviderRequest(run: IngestRunDto): boolean {
+  return run.providerRequests.some((entry) => {
+    const returned = entry['returned'];
+    const total = entry['total'];
+    const offset = entry['offset'];
+    if (typeof returned !== 'number' || typeof total !== 'number') {
+      return false;
+    }
+    const startOffset = typeof offset === 'number' ? offset : 0;
+    return startOffset + returned < total;
+  });
+}
+
+function isRunFetchCapped(run: IngestRunDto, maxFetchedPerRun: number | undefined): boolean {
+  if (run.trigger !== 'manual') {
+    return false;
+  }
+  if (maxFetchedPerRun !== undefined) {
+    return run.counts.fetched >= maxFetchedPerRun;
+  }
+  return hasTruncatedProviderRequest(run);
+}
+
 export function RunsPage() {
   const queryClient = useQueryClient();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -54,7 +82,14 @@ export function RunsPage() {
       query.state.data?.some((run) => run.status === 'running') ? POLL_INTERVAL_MS : false,
   });
 
+  const preferencesQuery = useQuery({
+    queryKey: ['preferences'],
+    queryFn: () => apiRequest<PreferencesDto>('/api/preferences'),
+  });
+
   const runs = runsQuery.data;
+  const preferences = preferencesQuery.data;
+  const maxFetchedPerRun = preferences?.runLimits.maxFetchedPerRun;
   const hasRunning = Boolean(runs?.some((run) => run.status === 'running'));
 
   useEffect(() => {
@@ -133,6 +168,30 @@ export function RunsPage() {
           </button>
         </div>
       </header>
+
+      {preferences ? (
+        <div className="rounded-[8px] border border-border bg-surface px-4 py-2 text-[0.8125rem] text-ink-secondary tabular-nums">
+          <span>
+            {preferences.targetSearchPhrases.length}{' '}
+            {preferences.targetSearchPhrases.length === 1 ? 'phrase' : 'phrases'}
+          </span>
+          <span aria-hidden="true" className="mx-2 text-border-strong">
+            ·
+          </span>
+          <span>{preferences.freehireSourceTypes.join(', ')}</span>
+          <span aria-hidden="true" className="mx-2 text-border-strong">
+            ·
+          </span>
+          <span>{preferences.freehireOpenWithinDays}d</span>
+          <span aria-hidden="true" className="mx-2 text-border-strong">
+            ·
+          </span>
+          <span>
+            max {formatNumber(preferences.runLimits.maxFetchedPerRun)} fetched /{' '}
+            {formatNumber(preferences.runLimits.maxJobsScoredPerRun)} scored per run
+          </span>
+        </div>
+      ) : null}
 
       {hasRunning ? (
         <div
@@ -252,6 +311,13 @@ export function RunsPage() {
                       {run.phrases.length > 0 ? (
                         <div className="mt-1 max-w-[300px] whitespace-pre-wrap text-[0.75rem] text-ink-secondary">
                           {run.phrases.join(', ')}
+                        </div>
+                      ) : null}
+                      {isRunFetchCapped(run, maxFetchedPerRun) ? (
+                        <div className="mt-1.5 inline-flex rounded-[4px] bg-info-tint px-1.5 py-0.5 text-[0.75rem] font-medium text-info">
+                          {hasTruncatedProviderRequest(run)
+                            ? 'Fetch cap reached — more matches available'
+                            : 'Fetch cap reached'}
                         </div>
                       ) : null}
                     </td>

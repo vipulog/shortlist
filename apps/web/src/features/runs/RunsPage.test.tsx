@@ -1,10 +1,25 @@
 import '@testing-library/jest-dom/vitest';
-import type { IngestRunDto } from '@shortlist/contracts';
+import type { IngestRunDto, PreferencesDto } from '@shortlist/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RunsPage } from './RunsPage.js';
+
+const DEFAULT_PREFS: PreferencesDto = {
+  targetSearchPhrases: ['backend engineer', 'go developer'],
+  country: 'in',
+  excludedTitleWords: [],
+  freehireSourceTypes: ['ats', 'company'],
+  freehireOpenWithinDays: 14,
+  freehireCountriesOnly: false,
+  updatedAt: '2026-12-28T09:00:00Z',
+  runLimits: {
+    maxFetchedPerRun: 500,
+    maxJobsScoredPerRun: 50,
+    maxPagesPerPhrase: 3,
+  },
+};
 
 function makeRun(overrides: Partial<IngestRunDto> = {}): IngestRunDto {
   return {
@@ -66,6 +81,9 @@ describe('RunsPage', () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      if (url === '/api/preferences') {
+        return jsonResponse(DEFAULT_PREFS);
+      }
       if (url === '/api/ingest/runs' && init?.method === 'POST') {
         return jsonResponse({ runId: '22222222-2222-4222-8222-222222222222' }, 202);
       }
@@ -92,8 +110,11 @@ describe('RunsPage', () => {
     const xssError = '<img src=x onerror="window.__xss=1"> ignored_params=reality';
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        jsonResponse([
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === '/api/preferences') {
+          return jsonResponse(DEFAULT_PREFS);
+        }
+        return jsonResponse([
           makeRun({
             status: 'partial',
             counts: {
@@ -109,8 +130,8 @@ describe('RunsPage', () => {
             llmOutputTokens: 480,
             errors: [xssError],
           }),
-        ]),
-      ),
+        ]);
+      }),
     );
 
     renderWithQueryClient();
@@ -125,7 +146,10 @@ describe('RunsPage', () => {
   it('disables actions while running, polls every 2s, stops on terminal status, and invalidates caches', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let getCount = 0;
-    const fetchMock = vi.fn(async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input) === '/api/preferences') {
+        return jsonResponse(DEFAULT_PREFS);
+      }
       getCount += 1;
       if (getCount === 1) {
         return jsonResponse([makeRun({ status: 'running', finishedAt: null })]);
@@ -158,6 +182,9 @@ describe('RunsPage', () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      if (url === '/api/preferences') {
+        return jsonResponse(DEFAULT_PREFS);
+      }
       if (url === '/api/ingest/runs/retry-failed' && init?.method === 'POST') {
         return jsonResponse(
           { error: { code: 'CONFLICT', message: 'An ingestion run is already active' } },
@@ -183,7 +210,10 @@ describe('RunsPage', () => {
     let failedOnce = false;
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => {
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === '/api/preferences') {
+          return jsonResponse(DEFAULT_PREFS);
+        }
         if (!failedOnce) {
           failedOnce = true;
           return jsonResponse(
@@ -200,5 +230,68 @@ describe('RunsPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Database unavailable');
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Completed')).toBeInTheDocument();
+  });
+
+  it('shows pre-run config summary and a neutral cap-reached info note without errors', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === '/api/preferences') {
+          return jsonResponse(DEFAULT_PREFS);
+        }
+        return jsonResponse([
+          makeRun({
+            id: 'capped-run',
+            status: 'completed',
+            counts: {
+              fetched: 500,
+              droppedExcluded: 10,
+              deduped: 40,
+              inserted: 450,
+              scored: 50,
+              failedScoring: 0,
+              deferredBacklog: 400,
+            },
+            providerRequests: [
+              {
+                phrase: 'backend engineer',
+                page: 0,
+                offset: 0,
+                status: 200,
+                durationMs: 120,
+                returned: 42,
+                total: 200,
+              },
+            ],
+            errors: [],
+          }),
+          makeRun({
+            id: 'uncapped-run',
+            status: 'completed',
+            counts: {
+              fetched: 12,
+              droppedExcluded: 0,
+              deduped: 0,
+              inserted: 12,
+              scored: 12,
+              failedScoring: 0,
+              deferredBacklog: 0,
+            },
+            errors: [],
+          }),
+        ]);
+      }),
+    );
+
+    renderWithQueryClient();
+
+    expect(await screen.findByText('2 phrases')).toBeInTheDocument();
+    expect(screen.getByText('ats, company')).toBeInTheDocument();
+    expect(screen.getByText('14d')).toBeInTheDocument();
+    expect(screen.getByText('max 500 fetched / 50 scored per run')).toBeInTheDocument();
+
+    const capNotices = screen.getAllByText('Fetch cap reached — more matches available');
+    expect(capNotices).toHaveLength(1);
+    expect(screen.queryByText(/Errors \(/)).not.toBeInTheDocument();
   });
 });
