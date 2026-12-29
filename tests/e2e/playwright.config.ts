@@ -5,8 +5,9 @@ import { defineConfig } from '@playwright/test';
 const E2E_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(E2E_DIR, '../..');
 const E2E_DATA_DIR = '/tmp/shortlist-e2e-data';
+const API_PORT = process.env['E2E_API_PORT']?.trim() || process.env['API_PORT']?.trim() || '3000';
 const STUB_ORIGIN = 'http://127.0.0.1:4199';
-const API_ORIGIN = 'http://127.0.0.1:3000';
+const API_ORIGIN = `http://127.0.0.1:${API_PORT}`;
 const WEB_ORIGIN = 'http://127.0.0.1:4173';
 
 function requireTestDatabaseUrl(): string {
@@ -61,7 +62,7 @@ export default defineConfig({
         DATA_DIR: E2E_DATA_DIR,
         MIGRATIONS_DIR: './apps/api/migrations',
         HOST: '127.0.0.1',
-        PORT: '3000',
+        PORT: API_PORT,
         OWNER_TZ: 'Asia/Kolkata',
         COOKIE_SECURE: 'false',
         APP_ORIGINS: 'http://localhost:4173,http://127.0.0.1:4173',
@@ -78,6 +79,9 @@ export default defineConfig({
       url: WEB_ORIGIN,
       reuseExistingServer: false,
       timeout: 30_000,
+      env: {
+        API_PORT,
+      },
     },
   ],
 });
