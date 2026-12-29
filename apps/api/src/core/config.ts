@@ -57,6 +57,7 @@ const rawEnvSchema = z.object({
   LLM_CONCURRENCY: z.coerce.number().int().min(1).max(10).default(3),
   MAX_JD_CHARS_FOR_LLM: z.coerce.number().int().min(500).max(200000).default(20000),
   MAX_PAGES_PER_PHRASE: z.coerce.number().int().min(1).max(10).default(3),
+  MAX_FETCHED_PER_RUN: z.coerce.number().int().min(1).max(5000).default(500),
 });
 
 export type AppConfig = {
@@ -84,6 +85,7 @@ export type AppConfig = {
   llmConcurrency: number;
   maxJdCharsForLlm: number;
   maxPagesPerPhrase: number;
+  maxFetchedPerRun: number;
   secrets: readonly string[];
 };
 
@@ -170,6 +172,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     llmConcurrency: parsed.LLM_CONCURRENCY,
     maxJdCharsForLlm: parsed.MAX_JD_CHARS_FOR_LLM,
     maxPagesPerPhrase: parsed.MAX_PAGES_PER_PHRASE,
+    maxFetchedPerRun: parsed.MAX_FETCHED_PER_RUN,
     secrets,
   };
 }

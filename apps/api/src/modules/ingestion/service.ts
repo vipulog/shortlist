@@ -11,11 +11,25 @@ import type pg from 'pg';
 import { AppError, type AppConfig, type Logger } from '../../core/index.js';
 import type { BatchScoreResult, JobForScoring } from '../matching/index.js';
 import {
+  FREEHIRE_PAGE_SIZE,
   FreehireIgnoredParamsError,
   createFreehireClient,
   type FreehireClient,
   type ProviderRequestRecord,
 } from './freehire.js';
+
+export function allocatePageZeroLimits(phraseCount: number, maxFetchedPerRun: number): number[] {
+  if (phraseCount <= 0 || maxFetchedPerRun <= 0) {
+    return [];
+  }
+  const cap = Math.floor(maxFetchedPerRun);
+  const base = Math.floor(cap / phraseCount);
+  const remainder = cap % phraseCount;
+  return Array.from({ length: phraseCount }, (_, index) => {
+    const share = base + (index < remainder ? 1 : 0);
+    return Math.max(1, Math.min(FREEHIRE_PAGE_SIZE, share));
+  });
+}
 
 export const MAX_INGEST_ERRORS = 50;
 export const MAX_INGEST_ERROR_CHARS = 400;
@@ -306,64 +320,110 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
           .map((phrase) => phrase.trim())
           .filter((phrase) => phrase.length > 0);
 
-        for (const phrase of phrases) {
-          if (controller.signal.aborted) {
-            aborted = true;
-            pushCappedError(errors, 'Run interrupted during shutdown');
+        const maxFetchedPerRun = Math.max(1, deps.config.maxFetchedPerRun);
+        const pageZeroLimits = allocatePageZeroLimits(phrases.length, maxFetchedPerRun);
+        const phraseStates = phrases.map((phrase, index) => ({
+          phrase,
+          pageZeroLimit: pageZeroLimits[index] ?? 1,
+          nextPage: 0,
+          nextOffset: 0,
+          exhausted: false,
+        }));
+
+        const maxPages = Math.max(1, deps.config.maxPagesPerPhrase);
+        for (let pass = 0; pass < maxPages; pass += 1) {
+          if (counts.fetched >= maxFetchedPerRun || fatalAbort || aborted) {
             break;
           }
 
-          try {
-            const searchResult = await freehireClient.searchPhrase(
-              {
-                phrase,
-                country: preferences.country,
-                sourceTypes: preferences.freehireSourceTypes,
-                openWithinDays: preferences.freehireOpenWithinDays,
-                countriesOnly: preferences.freehireCountriesOnly,
-                maxPagesPerPhrase: deps.config.maxPagesPerPhrase,
-              },
-              { signal: controller.signal },
-            );
-            providerRequests.push(...searchResult.providerRequests);
-
-            for (const item of searchResult.jobs) {
-              counts.fetched += 1;
-              if (isTitleExcluded(item.title, preferences.excludedTitleWords)) {
-                counts.droppedExcluded += 1;
-                continue;
-              }
-              const upserted = await deps.upsertDiscoveredJob(deps.pool, {
-                source: item.source,
-                upstreamSource: item.upstreamSource,
-                externalId: item.externalId,
-                canonicalUrl: item.canonicalUrl,
-                applyUrl: item.applyUrl,
-                title: item.title,
-                company: item.company,
-                location: item.location,
-                jdText: item.jdText,
-                postedAt: item.postedAt,
-                ingestRunId: runId,
-              });
-              if (upserted.created) {
-                counts.inserted += 1;
-              } else {
-                counts.deduped += 1;
-              }
+          for (const state of phraseStates) {
+            if (state.exhausted || state.nextPage !== pass) {
+              continue;
             }
-          } catch (error) {
-            if (error instanceof FreehireIgnoredParamsError) {
-              fatalAbort = true;
-              pushCappedError(errors, formatSafeError(deps.logger, error));
+            if (counts.fetched >= maxFetchedPerRun) {
               break;
             }
-            if (isAbortError(error) || controller.signal.aborted) {
+            if (controller.signal.aborted) {
               aborted = true;
               pushCappedError(errors, 'Run interrupted during shutdown');
               break;
             }
-            pushCappedError(errors, formatSafeError(deps.logger, error));
+
+            const remaining = maxFetchedPerRun - counts.fetched;
+            const requestedLimit =
+              pass === 0
+                ? Math.min(state.pageZeroLimit, remaining)
+                : Math.min(FREEHIRE_PAGE_SIZE, remaining);
+
+            try {
+              const searchResult = await freehireClient.searchPhrase(
+                {
+                  phrase: state.phrase,
+                  country: preferences.country,
+                  sourceTypes: preferences.freehireSourceTypes,
+                  openWithinDays: preferences.freehireOpenWithinDays,
+                  countriesOnly: preferences.freehireCountriesOnly,
+                  maxPagesPerPhrase: 1,
+                  limit: requestedLimit,
+                  page: pass,
+                  offset: state.nextOffset,
+                },
+                { signal: controller.signal },
+              );
+              providerRequests.push(...searchResult.providerRequests);
+
+              const pageRecord =
+                searchResult.providerRequests[searchResult.providerRequests.length - 1];
+              const returned = pageRecord?.returned ?? searchResult.jobs.length;
+              const total = pageRecord?.total ?? null;
+              state.nextOffset += returned;
+              state.nextPage += 1;
+              if (returned < requestedLimit || (total !== null && state.nextOffset >= total)) {
+                state.exhausted = true;
+              }
+
+              for (const item of searchResult.jobs) {
+                if (counts.fetched >= maxFetchedPerRun) {
+                  break;
+                }
+                counts.fetched += 1;
+                if (isTitleExcluded(item.title, preferences.excludedTitleWords)) {
+                  counts.droppedExcluded += 1;
+                  continue;
+                }
+                const upserted = await deps.upsertDiscoveredJob(deps.pool, {
+                  source: item.source,
+                  upstreamSource: item.upstreamSource,
+                  externalId: item.externalId,
+                  canonicalUrl: item.canonicalUrl,
+                  applyUrl: item.applyUrl,
+                  title: item.title,
+                  company: item.company,
+                  location: item.location,
+                  jdText: item.jdText,
+                  postedAt: item.postedAt,
+                  ingestRunId: runId,
+                });
+                if (upserted.created) {
+                  counts.inserted += 1;
+                } else {
+                  counts.deduped += 1;
+                }
+              }
+            } catch (error) {
+              state.exhausted = true;
+              if (error instanceof FreehireIgnoredParamsError) {
+                fatalAbort = true;
+                pushCappedError(errors, formatSafeError(deps.logger, error));
+                break;
+              }
+              if (isAbortError(error) || controller.signal.aborted) {
+                aborted = true;
+                pushCappedError(errors, 'Run interrupted during shutdown');
+                break;
+              }
+              pushCappedError(errors, formatSafeError(deps.logger, error));
+            }
           }
         }
 

@@ -22,6 +22,7 @@ export {
   INTERRUPTED_BY_RESTART,
   MAX_INGEST_ERRORS,
   MAX_INGEST_ERROR_CHARS,
+  allocatePageZeroLimits,
   computeTerminalStatus,
   createIngestionService,
   defaultIsTitleExcluded,

@@ -15,6 +15,7 @@ import {
 } from '../../src/core/index.js';
 import {
   INTERRUPTED_BY_RESTART,
+  allocatePageZeroLimits,
   createFreehireClient,
   createIngestionRouter,
   createIngestionService,
@@ -740,5 +741,89 @@ describe('ingestion integration', () => {
     const missing = await req.get('/api/ingest/runs/11111111-1111-4111-8111-111111111111');
     expect(missing.status).toBe(404);
     expect(missing.body.error.code).toBe('NOT_FOUND');
+  });
+
+  it('allocates MAX_FETCHED_PER_RUN fairly across 12 phrases with zero starvation and keeps status completed', async () => {
+    expect(allocatePageZeroLimits(12, 500)).toEqual([
+      42, 42, 42, 42, 42, 42, 42, 42, 41, 41, 41, 41,
+    ]);
+
+    const phrases = Array.from({ length: 12 }, (_, i) => `phrase-${i + 1}`);
+    const seenLimits: Array<{ phrase: string; limit: number; offset: number }> = [];
+
+    freehireStub = await startStubServer((req, res) => {
+      const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+      const phrase = url.searchParams.get('q') ?? '';
+      const limit = Number(url.searchParams.get('limit') ?? '100');
+      const offset = Number(url.searchParams.get('offset') ?? '0');
+      seenLimits.push({ phrase, limit, offset });
+
+      const items = Array.from({ length: limit }, (_, idx) => ({
+        public_slug: `${phrase}-job-${offset + idx}`,
+        source: 'greenhouse',
+        url: '',
+        apply_url: `/api/v1/go/${phrase}-job-${offset + idx}`,
+        title: `Engineer ${phrase} ${offset + idx}`,
+        company: 'Acme',
+        location: 'IN',
+        description: 'Build reliable services.',
+        posted_at: '2026-12-28T00:00:00Z',
+      }));
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ data: items, meta: { total: 200, limit, offset } }));
+    });
+    llmStub = await startStubServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(llmFixture);
+    });
+
+    await seedPrefs(pool, phrases, []);
+    await seedResume(pool);
+
+    const config = buildConfig({
+      FREEHIRE_BASE_URL: `${freehireStub.baseUrl}/api/v1`,
+      LLM_BASE_URL: llmStub.baseUrl,
+      LLM_API_KEY: 'test-key-1234',
+      LLM_MODEL: 'stub-model',
+      MAX_PAGES_PER_PHRASE: '3',
+      MAX_FETCHED_PER_RUN: '500',
+      MAX_JOBS_SCORED_PER_RUN: '1',
+    });
+    const logger = createLogger(config.secrets);
+    const matching = createMatchingService({
+      pool,
+      config,
+      logger,
+      ...adapters,
+      sleep: async () => undefined,
+    });
+    const ingestion = createIngestionService({
+      pool,
+      config,
+      logger,
+      ...adapters,
+      scoreBatch: matching.scoreBatch,
+      freehireClient: createFreehireClient({
+        baseUrl: `${freehireStub.baseUrl}/api/v1`,
+        userAgent: config.freehireUserAgent,
+        sleep: async () => undefined,
+      }),
+    });
+
+    const { runId } = await ingestion.startRun('manual');
+    await ingestion.waitForRun(runId);
+
+    const run = await ingestion.getRunById(runId);
+    expect(seenLimits).toHaveLength(12);
+    expect(seenLimits.map((entry) => entry.limit)).toEqual([
+      42, 42, 42, 42, 42, 42, 42, 42, 41, 41, 41, 41,
+    ]);
+    expect(seenLimits.every((entry) => entry.offset === 0)).toBe(true);
+    expect(run?.status).toBe('completed');
+    expect(run?.errors).toEqual([]);
+    expect(run?.counts.fetched).toBe(500);
+    expect(run?.counts.inserted).toBe(500);
+    expect(run?.counts.scored).toBe(1);
+    expect(run?.counts.deferredBacklog).toBe(499);
   });
 });

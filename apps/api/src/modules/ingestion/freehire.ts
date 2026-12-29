@@ -66,7 +66,17 @@ export type SearchPhraseParams = {
   openWithinDays: number;
   countriesOnly: boolean;
   maxPagesPerPhrase: number;
+  limit?: number;
+  page?: number;
+  offset?: number;
 };
+
+function clampPageLimit(limit: number | undefined): number {
+  if (limit === undefined || !Number.isFinite(limit)) {
+    return FREEHIRE_PAGE_SIZE;
+  }
+  return Math.max(1, Math.min(FREEHIRE_PAGE_SIZE, Math.floor(limit)));
+}
 
 export type SearchPhraseResult = {
   jobs: DiscoveredJob[];
@@ -192,7 +202,7 @@ export function buildFreehireSearchUrl(
     url.searchParams.set('sort', 'posted_at');
     url.searchParams.set('order', 'desc');
   }
-  url.searchParams.set('limit', String(FREEHIRE_PAGE_SIZE));
+  url.searchParams.set('limit', String(clampPageLimit(params.limit)));
   url.searchParams.set('offset', String(offset));
 
   return url.toString();
@@ -249,10 +259,14 @@ export function createFreehireClient(options: CreateFreehireClientOptions): Free
     const jobs: DiscoveredJob[] = [];
     const providerRequests: ProviderRequestRecord[] = [];
     const maxPages = Math.max(1, params.maxPagesPerPhrase);
+    const pageLimit = clampPageLimit(params.limit);
+    const startPage = Math.max(0, Math.floor(params.page ?? 0));
+    const startOffset = Math.max(0, Math.floor(params.offset ?? startPage * pageLimit));
 
-    for (let page = 0; page < maxPages; page += 1) {
-      const offset = page * FREEHIRE_PAGE_SIZE;
-      const url = buildFreehireSearchUrl(options.baseUrl, params, offset);
+    for (let i = 0; i < maxPages; i += 1) {
+      const page = startPage + i;
+      const offset = startOffset + i * pageLimit;
+      const url = buildFreehireSearchUrl(options.baseUrl, { ...params, limit: pageLimit }, offset);
 
       let response: Response | undefined;
       let startedAt = 0;
@@ -354,7 +368,7 @@ export function createFreehireClient(options: CreateFreehireClientOptions): Free
 
       const total = parsed.meta.total;
       if (
-        parsed.data.length < FREEHIRE_PAGE_SIZE ||
+        parsed.data.length < pageLimit ||
         (total !== undefined && offset + parsed.data.length >= total)
       ) {
         break;

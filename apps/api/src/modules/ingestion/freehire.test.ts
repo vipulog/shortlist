@@ -211,6 +211,48 @@ describe('createFreehireClient', () => {
     expect(stub.requests[1]?.url).toContain('offset=100');
   });
 
+  it('respects custom per-call limit and stops when fewer than requested limit return', async () => {
+    stub = await startStubServer((req, res) => {
+      const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+      const limit = Number(url.searchParams.get('limit') ?? '0');
+      const returned = Math.max(0, limit - 1);
+      const items = Array.from({ length: returned }, (_, index) => ({
+        public_slug: `custom-${index}`,
+        source: 'lever',
+        url: '',
+        apply_url: `/api/v1/go/custom-${index}`,
+        title: `Role ${index}`,
+        company: 'Acme',
+        location: 'IN',
+        description: 'JD',
+        posted_at: '2026-12-28T00:00:00Z',
+      }));
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ data: items, meta: { total: 500, limit, offset: 0 } }));
+    });
+
+    const client = createFreehireClient({
+      baseUrl: `${stub.baseUrl}/api/v1`,
+      userAgent: 'shortlist/0.1',
+      sleep: async () => undefined,
+    });
+
+    const result = await client.searchPhrase({
+      phrase: 'backend',
+      country: 'in',
+      sourceTypes: ['ats'],
+      openWithinDays: 14,
+      countriesOnly: false,
+      maxPagesPerPhrase: 3,
+      limit: 42,
+    });
+
+    expect(stub.requests).toHaveLength(1);
+    expect(stub.requests[0]?.url).toContain('limit=42');
+    expect(result.jobs).toHaveLength(41);
+    expect(result.providerRequests[0]).toMatchObject({ returned: 41, total: 500, page: 0 });
+  });
+
   it('retries 429 honoring capped Retry-After header', async () => {
     const sleeps: number[] = [];
     let calls = 0;
