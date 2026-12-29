@@ -86,7 +86,7 @@ test.describe.serial('Shortlist offline smoke flows', () => {
     await page.getByRole('button', { name: 'Create account' }).click();
 
     await expect(page).toHaveURL(/\/matches$/);
-    await expect(page.getByRole('heading', { name: 'Matches' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Matches', exact: true })).toBeVisible();
 
     const setupBanner = page.getByRole('region', { name: 'Setup required' });
     await expect(setupBanner).toBeVisible();
