@@ -1,2 +1,2 @@
-export { getPreferences, updatePreferences } from './repo.js';
+export { getPreferences, updatePreferences, type StoredPreferences } from './repo.js';
 export { createPreferencesRouter } from './router.js';

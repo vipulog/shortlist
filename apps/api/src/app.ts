@@ -126,7 +126,15 @@ export function createAppRuntime(deps: AppDeps): AppRuntime {
   // Public auth routes (/status, /setup, /login); router self-protects /logout and /me.
   app.use('/api/auth', createAuthRouter(authService, { cookieSecure: deps.config.cookieSecure }));
   app.use('/api/resumes', requireAuth, createResumesRouter(resumesService));
-  app.use('/api/preferences', requireAuth, createPreferencesRouter(deps.pool));
+  app.use(
+    '/api/preferences',
+    requireAuth,
+    createPreferencesRouter(deps.pool, {
+      maxFetchedPerRun: deps.config.maxFetchedPerRun,
+      maxJobsScoredPerRun: deps.config.maxJobsScoredPerRun,
+      maxPagesPerPhrase: deps.config.maxPagesPerPhrase,
+    }),
+  );
 
   // Static POST /api/jobs/manual must be registered before /api/jobs/:id.
   app.post('/api/jobs/manual', requireAuth, async (req, res) => {

@@ -13,19 +13,27 @@ import { DEFAULT_TEST_ORIGIN, createTestRequest } from '../helpers/request.js';
 
 const pool = createTestPool();
 
-function buildPreferencesTestApp(): Express {
+function buildPreferencesTestApp(overrides: Partial<Record<string, string>> = {}): Express {
   const config = loadConfig({
     NODE_ENV: 'test',
     DATABASE_URL: getTestDatabaseUrl(),
     DATA_DIR: '/tmp/shortlist-core-prefs-test',
     APP_ORIGINS: DEFAULT_TEST_ORIGIN,
+    ...overrides,
   });
   const logger = createLogger(config.secrets);
   const app = express();
   app.use(createRequestIdMiddleware());
   app.use(express.json({ limit: '512kb' }));
   app.use(createCsrfGuard(config.appOrigins));
-  app.use('/api/preferences', createPreferencesRouter(pool));
+  app.use(
+    '/api/preferences',
+    createPreferencesRouter(pool, {
+      maxFetchedPerRun: config.maxFetchedPerRun,
+      maxJobsScoredPerRun: config.maxJobsScoredPerRun,
+      maxPagesPerPhrase: config.maxPagesPerPhrase,
+    }),
+  );
   app.use(createErrorHandler(logger));
   return app;
 }
@@ -52,6 +60,11 @@ describe('preferences integration', () => {
       freehireSourceTypes: ['ats', 'company'],
       freehireOpenWithinDays: 14,
       freehireCountriesOnly: false,
+      runLimits: {
+        maxFetchedPerRun: 500,
+        maxJobsScoredPerRun: 50,
+        maxPagesPerPhrase: 3,
+      },
     });
     expect(typeof res.body.updatedAt).toBe('string');
 
@@ -60,7 +73,11 @@ describe('preferences integration', () => {
   });
 
   it('persists updates and deduplicates freehireSourceTypes', async () => {
-    const app = buildPreferencesTestApp();
+    const app = buildPreferencesTestApp({
+      MAX_FETCHED_PER_RUN: '300',
+      MAX_JOBS_SCORED_PER_RUN: '25',
+      MAX_PAGES_PER_PHRASE: '2',
+    });
     const req = createTestRequest(app);
 
     const update = await req.put('/api/preferences').send({
@@ -79,6 +96,11 @@ describe('preferences integration', () => {
       freehireSourceTypes: ['ats', 'aggregator'],
       freehireOpenWithinDays: 30,
       freehireCountriesOnly: true,
+      runLimits: {
+        maxFetchedPerRun: 300,
+        maxJobsScoredPerRun: 25,
+        maxPagesPerPhrase: 2,
+      },
     });
 
     const reloaded = await req.get('/api/preferences');

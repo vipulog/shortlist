@@ -6,6 +6,8 @@ import {
 } from '@shortlist/contracts';
 import type pg from 'pg';
 
+export type StoredPreferences = Omit<PreferencesDto, 'runLimits'>;
+
 type PreferencesRow = {
   target_search_phrases: string[];
   country: string;
@@ -16,7 +18,7 @@ type PreferencesRow = {
   updated_at: Date;
 };
 
-function mapPreferencesRow(row: PreferencesRow): PreferencesDto {
+function mapPreferencesRow(row: PreferencesRow): StoredPreferences {
   return {
     targetSearchPhrases: row.target_search_phrases,
     country: row.country,
@@ -41,7 +43,7 @@ const SELECT_PREFERENCES_SQL = `
   WHERE id = 1
 `;
 
-export async function getPreferences(pool: pg.Pool): Promise<PreferencesDto> {
+export async function getPreferences(pool: pg.Pool): Promise<StoredPreferences> {
   const existing = await pool.query<PreferencesRow>(SELECT_PREFERENCES_SQL);
   const first = existing.rows[0];
   if (first) {
@@ -65,7 +67,7 @@ export async function getPreferences(pool: pg.Pool): Promise<PreferencesDto> {
 export async function updatePreferences(
   pool: pg.Pool,
   input: UpdatePreferencesRequest,
-): Promise<PreferencesDto> {
+): Promise<StoredPreferences> {
   const parsed = updatePreferencesSchema.parse(input);
   const uniqueSourceTypes = Array.from(new Set(parsed.freehireSourceTypes));
 

@@ -50,6 +50,7 @@ describe('SettingsPage', () => {
               freehireOpenWithinDays: 14,
               freehireCountriesOnly: false,
               updatedAt: '2026-12-28T10:00:00.000Z',
+              runLimits: { maxFetchedPerRun: 500, maxJobsScoredPerRun: 50, maxPagesPerPhrase: 3 },
             }),
             { status: 200, headers: { 'Content-Type': 'application/json' } },
           );

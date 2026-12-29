@@ -53,7 +53,7 @@ export type IngestionServiceDeps = {
   pool: pg.Pool;
   config: AppConfig;
   logger: Logger;
-  getPreferences: (pool: pg.Pool) => Promise<PreferencesDto>;
+  getPreferences: (pool: pg.Pool) => Promise<Omit<PreferencesDto, 'runLimits'>>;
   upsertDiscoveredJob: (
     pool: pg.Pool,
     input: UpsertJobInput,

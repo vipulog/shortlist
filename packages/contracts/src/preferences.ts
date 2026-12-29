@@ -14,7 +14,15 @@ export const updatePreferencesSchema = z.object({
 });
 export type UpdatePreferencesRequest = z.infer<typeof updatePreferencesSchema>;
 
+export const runLimitsSchema = z.object({
+  maxFetchedPerRun: z.number().int().positive(),
+  maxJobsScoredPerRun: z.number().int().positive(),
+  maxPagesPerPhrase: z.number().int().positive(),
+});
+export type RunLimitsDto = z.infer<typeof runLimitsSchema>;
+
 export const preferencesSchema = updatePreferencesSchema.extend({
   updatedAt: z.string(),
+  runLimits: runLimitsSchema,
 });
 export type PreferencesDto = z.infer<typeof preferencesSchema>;
