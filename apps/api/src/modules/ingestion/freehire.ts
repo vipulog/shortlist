@@ -186,8 +186,12 @@ export function buildFreehireSearchUrl(
   }
   url.searchParams.set('open_within_days', String(params.openWithinDays));
   url.searchParams.set('reality', 'fresh');
-  url.searchParams.set('sort', 'posted_at');
-  url.searchParams.set('order', 'desc');
+  if (params.phrase.trim().length > 0) {
+    url.searchParams.set('q_fields', 'title');
+  } else {
+    url.searchParams.set('sort', 'posted_at');
+    url.searchParams.set('order', 'desc');
+  }
   url.searchParams.set('limit', String(FREEHIRE_PAGE_SIZE));
   url.searchParams.set('offset', String(offset));
 

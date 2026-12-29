@@ -44,13 +44,34 @@ describe('freehire helpers', () => {
     expect(url.searchParams.getAll('source_type')).toEqual(['ats', 'company']);
     expect(url.searchParams.get('open_within_days')).toBe('14');
     expect(url.searchParams.get('reality')).toBe('fresh');
-    expect(url.searchParams.get('sort')).toBe('posted_at');
-    expect(url.searchParams.get('order')).toBe('desc');
+    expect(url.searchParams.get('q_fields')).toBe('title');
+    expect(url.searchParams.has('sort')).toBe(false);
+    expect(url.searchParams.has('order')).toBe(false);
     expect(url.searchParams.get('limit')).toBe('100');
     expect(url.searchParams.get('offset')).toBe('100');
     expect(url.searchParams.has('is_tech')).toBe(false);
     expect(url.searchParams.has('experience_include_unspecified')).toBe(false);
     expect(url.searchParams.has('seniority_include_unspecified')).toBe(false);
+  });
+
+  it('falls back to posted_at ordering only when q is blank', () => {
+    const url = new URL(
+      buildFreehireSearchUrl(
+        'https://freehire.me/api/v1',
+        {
+          phrase: '   ',
+          country: 'in',
+          sourceTypes: ['ats'],
+          openWithinDays: 14,
+          countriesOnly: false,
+          maxPagesPerPhrase: 1,
+        },
+        0,
+      ),
+    );
+    expect(url.searchParams.has('q_fields')).toBe(false);
+    expect(url.searchParams.get('sort')).toBe('posted_at');
+    expect(url.searchParams.get('order')).toBe('desc');
   });
 
   it('includes countries_only=true only when enabled', () => {
