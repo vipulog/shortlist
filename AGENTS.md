@@ -25,7 +25,7 @@ Concise engineering rules for coding agents working in Shortlist.
 
 - Monorepo layout:
   - `packages/contracts`: Zero-I/O, browser-safe Zod schemas, enums, and error envelopes (no Node, DB, or HTTP server imports).
-  - `apps/api`: Express + PostgreSQL. One-way layers: `app.ts` / `cli` -> `modules` -> `core`.
+  - `apps/api`: Express + PostgreSQL. One-way layers: `server.ts` / `app.ts` / `cli` -> `modules` -> `core`.
     - `core/` must never import `modules/`.
     - Read runtime `process.env` only in `apps/api/src/core/config.ts` (exceptions live in `eslint.config.js`).
     - Import other API modules only through their public `index.ts` and keep the DAG acyclic (`auth` standalone; `resumes`, `preferences`, `jobs`, `applications` never import `matching` or `ingestion`; `matching` never imports `ingestion` — enforced in `eslint.config.js`; register any new API module there).

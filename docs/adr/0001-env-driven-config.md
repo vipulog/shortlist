@@ -9,12 +9,12 @@ Shortlist is a single-owner, self-hosted application. Storing LLM API keys in th
 
 ## Decision
 
-Configure all runtime settings and secrets via environment variables loaded from the repository-root `.env` using Node.js 22's native `--env-file-if-exists` support, with no `dotenv` dependency. Centralize all `process.env` reads in `apps/api/src/core/config.ts`, enforced by ESLint `no-restricted-properties`, and validate values with Zod v4 at boot.
+Configure all runtime settings and secrets via environment variables loaded from the repository-root `.env` using Node.js 22's native `--env-file-if-exists` support, with no `dotenv` dependency. Centralize runtime `process.env` reads in `apps/api/src/core/config.ts`, enforced by ESLint `no-restricted-properties` (with exemptions listed in `eslint.config.js` for scripts, tests, and config files), and validate values with Zod v4 at boot.
 
-Missing `LLM_BASE_URL`, `LLM_API_KEY`, or `LLM_MODEL` allows degraded boot (`llmConfigured: false`); scoring endpoints return `503` until configured. Relative `DATA_DIR` and `MIGRATIONS_DIR` paths resolve from the repository root.
+Missing `LLM_BASE_URL`, `LLM_API_KEY`, or `LLM_MODEL` allows degraded boot (`llmConfigured: false`); `POST /api/jobs/:id/rescore` returns `503` until configured (after `404`/`409` checks), while manual JD intake persists jobs as `'pending'` and ingestion runs skip scoring with `202`. Relative `DATA_DIR` and `MIGRATIONS_DIR` paths resolve from the repository root.
 
 ## Consequences
 
 - Zero secret-encryption machinery in core v1.
-- Configuration errors fail fast at startup with structured messages.
+- Configuration errors fail fast at startup (currently an unhandled `ZodError` before the structured logger is initialized).
 - Secret values stay outside the database and are redacted from logs and `ingest_runs.errors_json`.

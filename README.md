@@ -1,6 +1,6 @@
 # Shortlist
 
-Single-user, self-hosted web application for discovering job postings, scoring them against up to 5 uploaded PDF resumes, recommending the best resume per job, and tracking applications through one status pipeline.
+Single-user, self-hosted web application for discovering job postings, scoring them against uploaded PDF resumes (default limit 5, configurable via `MAX_RESUMES`), recommending the best resume per job, and tracking applications through one status pipeline.
 
 ## Stack
 
@@ -29,7 +29,7 @@ Single-user, self-hosted web application for discovering job postings, scoring t
    cp .env.example .env
    ```
 
-   Leaving `LLM_BASE_URL`, `LLM_API_KEY`, or `LLM_MODEL` blank enables degraded boot: the server starts normally (`llmConfigured: false`) and scoring endpoints return `503` until configured.
+   Leaving `LLM_BASE_URL`, `LLM_API_KEY`, or `LLM_MODEL` blank enables degraded boot: the server starts normally (`llmConfigured: false`), `POST /api/jobs/:id/rescore` returns `503` (after `404`/`409` checks), `POST /api/jobs/manual` saves jobs with `scoringStatus: 'pending'`, and `POST /api/ingest/runs` / `/runs/retry-failed` return `202` while skipping scoring.
 
    The API scripts (`pnpm dev`, `pnpm db:migrate`, `pnpm db:migrate:down`, and `@shortlist/api` `start`) automatically load the repository-root `.env` via `--env-file-if-exists=../../.env` (using `tsx` for dev/migrate and `node` for `start`).
 
@@ -54,7 +54,7 @@ All workspace commands live in `package.json`:
 - `pnpm build` — builds `@shortlist/contracts`, `@shortlist/api`, and `@shortlist/web`
 - `pnpm format` / `pnpm format:check` — Prettier formatting
 - `pnpm lint` — builds contracts and runs ESLint flat config
-- `pnpm typecheck` — builds contracts and runs `tsc --noEmit` across all packages
+- `pnpm typecheck` — builds contracts and runs `tsc --noEmit` across all packages and `tests/e2e/tsconfig.json`
 - `pnpm test:unit` — runs unit tests in contracts, api, and web
 - `pnpm test:integration` — runs API integration tests against `TEST_DATABASE_URL` (must end with `_test`; export it in your shell because `.env` is not loaded automatically)
 - `pnpm test:e2e` — runs offline Playwright smoke tests (requires `TEST_DATABASE_URL` ending with `_test` exported in your shell since `.env` is not loaded automatically, a prior `pnpm build`, and Playwright Chromium via `pnpm exec playwright install chromium`)
