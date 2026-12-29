@@ -40,6 +40,12 @@ describe('core/http and core/logger', () => {
     expect(crossSite.status).toBe(403);
     expect(crossSite.body.error.code).toBe('FORBIDDEN');
 
+    const sameOriginNoOrigin = await request(app)
+      .post('/mutate')
+      .set('Sec-Fetch-Site', 'same-origin');
+    expect(sameOriginNoOrigin.status).toBe(200);
+    expect(sameOriginNoOrigin.body).toEqual({ ok: true });
+
     // Headerless local client allowed when both Origin and Sec-Fetch-Site are absent
     const headerless = await request(app).post('/mutate');
     expect(headerless.status).toBe(200);

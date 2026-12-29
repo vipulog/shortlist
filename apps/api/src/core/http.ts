@@ -104,7 +104,7 @@ export function createCsrfGuard(allowedOrigins: readonly string[]): RequestHandl
       return;
     }
 
-    // Headerless requests are allowed only when both Origin and Sec-Fetch-Site are absent.
+    // Reject cross-site above; allow non-browser or non-cross-site requests when Origin is absent.
     next();
   };
 }

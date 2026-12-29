@@ -11,7 +11,7 @@ Shortlist protects a single owner's resumes, job notes, and API-key-backed scori
 
 Use opaque random session tokens stored as SHA-256 hashes in the PostgreSQL `sessions` table with a 30-day absolute expiry, delivered via the `shortlist_session` `HttpOnly`, `SameSite=Lax` cookie (`Secure` gated by `COOKIE_SECURE`). Hash passwords with `@node-rs/argon2`.
 
-Lock account creation permanently to `users(id = 1)` via `CHECK (id = 1)` and enforce deny-by-default authentication through the `SessionValidator` port in `apps/api/src/core/http.ts`. Protect state-changing routes (including `/setup` and `/login`) with exact `Origin` matching against `APP_ORIGINS`, rejecting `Origin: null` and `Sec-Fetch-Site: cross-site`. Allow headerless requests only when both `Origin` and `Sec-Fetch-Site` are absent.
+Lock account creation permanently to `users(id = 1)` via `CHECK (id = 1)` and enforce deny-by-default authentication through the `SessionValidator` port in `apps/api/src/core/http.ts`. Protect state-changing routes (including `/setup` and `/login`) by rejecting `Sec-Fetch-Site: cross-site` and, when `Origin` is present, requiring an exact match against `APP_ORIGINS` (rejecting `Origin: null`). When `Origin` is absent, requests without `Sec-Fetch-Site: cross-site` are allowed (supporting headerless local/CLI clients and non-cross-site browser requests where `Origin` is omitted).
 
 ## Consequences
 
