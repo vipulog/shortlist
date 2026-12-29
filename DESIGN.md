@@ -24,34 +24,34 @@ colors:
   info-tint: '#eef4fa'
 typography:
   page-title:
-    fontFamily: 'Inter, system-ui, -apple-system, sans-serif'
+    fontFamily: 'system-ui, -apple-system, sans-serif'
     fontSize: '1.25rem'
     fontWeight: 600
     lineHeight: 1.3
     letterSpacing: '-0.015em'
   section-title:
-    fontFamily: 'Inter, system-ui, -apple-system, sans-serif'
+    fontFamily: 'system-ui, -apple-system, sans-serif'
     fontSize: '1rem'
     fontWeight: 600
     lineHeight: 1.4
     letterSpacing: '-0.01em'
   body:
-    fontFamily: 'Inter, system-ui, -apple-system, sans-serif'
+    fontFamily: 'system-ui, -apple-system, sans-serif'
     fontSize: '0.875rem'
     fontWeight: 400
     lineHeight: 1.55
   dense:
-    fontFamily: 'Inter, system-ui, -apple-system, sans-serif'
+    fontFamily: 'system-ui, -apple-system, sans-serif'
     fontSize: '0.8125rem'
     fontWeight: 400
     lineHeight: 1.45
   label:
-    fontFamily: 'Inter, system-ui, -apple-system, sans-serif'
+    fontFamily: 'system-ui, -apple-system, sans-serif'
     fontSize: '0.75rem'
     fontWeight: 500
     lineHeight: 1.35
   mono:
-    fontFamily: 'JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace'
+    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace'
     fontSize: '0.75rem'
     fontWeight: 500
     lineHeight: 1.4
@@ -125,9 +125,9 @@ Warm neutral paper and ink grounds the workspace, with muted semantic tints for 
 
 ## Typography
 
-- **UI & Reading (`Inter`):** Sans-serif for navigation, controls, and long-form plain-text job descriptions (`14px` / `1.55` line-height, `68ch` max width for readability).
+- **UI & Reading (System Sans):** `system-ui, -apple-system, sans-serif` for navigation, controls, and long-form plain-text job descriptions (`14px` / `1.55` line-height, `68ch` max width for readability).
 - **Dense Data (`13px` / `1.45`):** Used in list rows, data tables, and filter toolbars.
-- **Monospace (`JetBrains Mono`):** Used for match scores, counts, and redacted resume text previews. Numeric columns, scores, and dates use `tabular-nums`.
+- **Monospace (System Mono):** `ui-monospace, SFMono-Regular, Menlo, monospace` for match scores, counts, and redacted resume text previews. Numeric columns, scores, and dates use `tabular-nums`.
 
 ## Tailwind CSS v4 `@theme` Tokens
 
@@ -164,8 +164,8 @@ Canonical theme tokens for `apps/web/src/app/index.css`:
   --color-info-tint: #eef4fa;
 
   /* Typography */
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --text-page-title: 1.25rem;
   --text-page-title--line-height: 1.3;
