@@ -16,7 +16,7 @@ A single self-hosted owner running an active daily job search: discovering relev
 
 ## Product Purpose
 
-Shortlist replaces fragmented spreadsheets, static HTML trackers, and scattered browser tabs with one calm, fast, keyboard- and session-friendly workspace. Success means the owner can run daily search and application-tracking sessions end to end in one place with full visibility into why a resume was recommended, what risks a posting carries, and what needs follow-up next.
+Shortlist replaces fragmented spreadsheets, static HTML trackers, and scattered browser tabs with one calm, fast, session-friendly workspace. Success means the owner can run daily search and application-tracking sessions end to end in one place with full visibility into why a resume was recommended, what risks a posting carries, and what needs follow-up next.
 
 ## Positioning
 
@@ -26,7 +26,7 @@ Shortlist replaces fragmented spreadsheets, static HTML trackers, and scattered 
 
 ## Operating Context
 
-- Desktop-first, responsive web workspace built for long, keyboard-friendly daily job-search sessions (neither a cluttered spreadsheet nor a marketing landing page).
+- Desktop-first, responsive web workspace built for long daily job-search sessions with visible focus states and `Escape` dismissal for drawers and modals (neither a cluttered spreadsheet nor a marketing landing page).
 - Daily workflow: reviewing discovery runs alongside manually pasted job descriptions, comparing each role against uploaded PDF resumes, checking for red flags, and triaging roles through Saved, Pipeline, and Archive with follow-up dates.
 - Self-hosted setup: one-time owner account creation and direct configuration in Settings rather than a guided onboarding wizard.
 
@@ -44,5 +44,5 @@ Shortlist replaces fragmented spreadsheets, static HTML trackers, and scattered 
 1. **Single-owner privacy and local control:** Keep all data self-hosted with zero telemetry and no public signup.
 2. **Transparent AI evaluation:** Show what text is sent, why a resume was chosen, and which warning signs were found.
 3. **No silent drops or hidden thresholds:** Store every non-excluded posting, surface run counts and errors honestly, and suppress dismissed roles on repeat runs.
-4. **Calm session durability:** Support long daily workflows with one unified status pipeline, keyboard-friendly navigation, and clear follow-up visibility.
+4. **Calm session durability:** Support long daily workflows with one unified status pipeline, visible focus states and `Escape` dismissal for drawers and modals, and clear follow-up visibility.
 5. **Safe untrusted-content boundaries:** Treat external job descriptions and AI outputs as untrusted plain text.

@@ -211,7 +211,7 @@ Canonical theme tokens for `apps/web/src/app/index.css`:
 
 ## Shapes
 
-- `4px` (`--radius-sm`): Status badges, score pills, keyboard shortcut hints.
+- `4px` (`--radius-sm`): Status badges and score pills.
 - `6px` (`--radius-md`): Buttons, text inputs, selects, nav items, and interactive row highlights.
 - `8px` (`--radius-lg`): Form section cards, table wrappers, and empty/error state containers.
 
