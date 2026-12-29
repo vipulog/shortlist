@@ -6,16 +6,18 @@ Discovery runs against `freehire`'s `/api/v1/agent/jobs/search` endpoint, single
 
 ## Requirements
 
-- **Provider request contract:** Query `GET ${FREEHIRE_BASE_URL}/agent/jobs/search` with `description_format=text`, `q`, `countries` (never combined with `regions`), `countries_only=true` only when enabled, `posting_language=en` (trade-off: ~5% fewer results vs unfiltered), repeated `source_type` params, `open_within_days`, `reality=fresh`, `sort=posted_at&order=desc`, `limit=100`, and `offset` capped at `MAX_PAGES_PER_PHRASE` pages. Omit `is_tech`, `experience_include_unspecified`, and `seniority_include_unspecified`. Send `User-Agent: ${FREEHIRE_USER_AGENT}`.
+- **Provider request contract:** Query `GET ${FREEHIRE_BASE_URL}/agent/jobs/search` with `description_format=text`, `q`, `countries` (never combined with `regions`), `countries_only=true` only when enabled, `posting_language=en` (trade-off: ~5% fewer results vs unfiltered), repeated `source_type` params, `open_within_days`, `reality=fresh`, per-call `limit` (`1..100`), and `offset`. When `q` is non-empty, send `q_fields=title` and omit `sort`/`order` for relevance-ordered title matches; fall back to `sort=posted_at&order=desc` only when `q` is blank. Omit `is_tech`, `experience_include_unspecified`, and `seniority_include_unspecified`. Send `User-Agent: ${FREEHIRE_USER_AGENT}`.
+- **Fetch cap & fair slicing:** Bound discovery across up to `MAX_PAGES_PER_PHRASE` (default `3`, `1..10`) passes and `MAX_FETCHED_PER_RUN` (default `500`, `1..5000`) total fetched jobs. On pass 0, allocate `limit = clamp(floor(cap / phrases.length), 1, 100)` across every phrase (`+1` remainder to the first phrases) so no phrase starves; subsequent passes request `min(100, remaining)` for non-exhausted phrases while budget remains. Reaching the cap keeps the run `'completed'` with zero error entries.
 - **Rate pacing & Retry-After:** Pace paginated requests at `<= 2 req/s` (`>= 500ms` gap). Cap `Retry-After` waits at `30s`. Never crawl `/api/v1/go/`.
-- **Silent-drop guard:** Abort remaining phrases immediately if `meta.ignored_params` or `meta.ignored_values` is non-empty.
+- **Silent-drop guard:** Parse `meta.ignored_params` accepting both strings and `{ param: string }` objects, tolerating `null` or omission on both `meta.ignored_params` and `meta.ignored_values`. Abort remaining phrases immediately if either is non-empty.
 - **Mapping & exclusions:** Treat `url: ""` as `canonicalUrl: null`. Map `item.public_slug` (not `item.external_id`) to `externalId`, and `item.source` to `upstreamSource`. Resolve relative `apply_url` values against `new URL(FREEHIRE_BASE_URL).origin`. Apply whole-word `excludedTitleWords` filtering and track `droppedExcluded`.
 - **Single-active run lock:** Enforce concurrency via the `ingest_runs_single_active` partial unique index, returning `202 { runId }` or `409 Conflict`.
 - **Run triggers:**
   - `POST /api/ingest/runs` (`trigger = 'manual'`): fetches phrases, upserts non-excluded jobs, and drains only `'pending'` jobs newest-first up to `MAX_JOBS_SCORED_PER_RUN`.
   - `POST /api/ingest/runs/retry-failed` (`trigger = 'retry_failed'`): skips fetching and drains both `'pending'` and `'failed'` jobs newest-first up to `MAX_JOBS_SCORED_PER_RUN`.
+- **Preferences dependency:** `IngestionServiceDeps.getPreferences` returns `Omit<PreferencesDto, 'runLimits'>`.
 - **Lifecycle & recovery:** Wrap detached execution in `try/catch/finally` guaranteeing a terminal status (`completed`, `partial`, or `failed`) and respecting an `AbortController` shutdown signal.
-  - `completed`: no errors and `failedScoring === 0`.
+  - `completed`: no errors, no fatal/shutdown abort, and `failedScoring === 0` (hitting `MAX_FETCHED_PER_RUN` stays `completed`).
   - `partial`: at least one fetch, insert, or score succeeded alongside errors or `failedScoring > 0`.
   - `failed`: fatal guard, network, or breaker abort before any work succeeded.
 - **Boot sweep:** Export `sweepInterruptedRuns(pool)` marking only `ingest_runs` rows with `status = 'running'` as `'failed'` with `'interrupted_by_restart'`; never modify `'pending'` jobs.

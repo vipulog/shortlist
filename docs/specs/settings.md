@@ -10,5 +10,8 @@ Provide one calm `/settings` view composing resume management, search/discovery 
 - **Sections:**
   1. **Resumes (`ResumesSection`):** Upload up to 5 PDFs, edit label or replace file, inspect exact contact-info-redacted text preview, download PDF, and delete with confirmation modal.
   2. **Search Preferences (`PreferencesSection`):** Edit target search phrases, country, excluded title words, and `freehire` defaults (`source_type`, `open_within_days`, `countries_only`).
+     - Under `Target search phrases`, show title/relevance helper text, a dynamic 1-line budget readout from read-only `runLimits` (`N phrase(s) · up to min(N × maxPagesPerPhrase × 100, maxFetchedPerRun) fetched/run · maxJobsScoredPerRun scored/run`), and a soft `text-warning` hint when phrases share base words (after stripping role-suffix/stop words) or use broad single-word `"QA"`.
+     - Warn on `Aggregators` with `~3× volume, reposts, and unrelated titles`.
+     - Default excluded title words to empty, with an opt-in `+ Common non-dev` button that appends and case-insensitively deduplicates `recruiter`, `payroll`, `hr`, `sales`, `civil`, `garments`, and `intern`.
   3. **Account & Scoring Status:** Display authenticated owner email, read-only `llmConfigured` status badge (noting LLM keys are configured via server environment variables, never in the UI), and `Sign out` button calling `POST /api/auth/logout` and redirecting to `/login`.
 - **Safety:** Render all resume text and error messages as plain text (`whitespace-pre-wrap`); never use `dangerouslySetInnerHTML`.
