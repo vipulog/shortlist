@@ -41,7 +41,7 @@ export function AuthGuard() {
           <button
             type="button"
             onClick={() => void statusQuery.refetch()}
-            className="mt-4 inline-flex h-8 items-center rounded-md bg-accent px-3 text-dense font-medium text-surface transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="mt-4 inline-flex h-8 items-center rounded-md bg-accent px-3 text-dense font-medium text-surface transition-colors hover:bg-accent-hover"
           >
             Retry
           </button>

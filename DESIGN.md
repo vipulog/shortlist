@@ -207,7 +207,7 @@ Canonical theme tokens for `apps/web/src/app/index.css`:
 
 - **Flat by default:** Cards, list containers, tables, and the sidebar sit flush on `1px solid var(--color-border)` with no drop shadows.
 - **Overlaid layers only:** `--shadow-drawer` applies to the slide-over detail drawer; `--shadow-popover` applies to dropdowns, tooltips, and confirmation dialogs.
-- **Focus rings:** `2px` outline in `--color-accent` with `2px` offset for keyboard navigation.
+- **Focus rings:** `2px` outline in `--color-accent` with `2px` offset for keyboard navigation (`-2px` inset offset inside flush edge-to-edge divided strips to avoid overlapping adjacent cells or card borders).
 
 ## Shapes
 

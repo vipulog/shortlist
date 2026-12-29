@@ -203,7 +203,7 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
               type="button"
               aria-label="Close job details"
               onClick={onClose}
-              className="shrink-0 rounded-md p-1.5 text-ink-secondary hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="shrink-0 rounded-md p-1.5 text-ink-secondary hover:bg-surface-subtle hover:text-ink"
             >
               <X className="h-4 w-4" />
             </button>
@@ -298,7 +298,7 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
                           status: event.target.value as ApplicationStatus,
                         })
                       }
-                      className="mt-1 h-8 w-full rounded-md border border-border-strong bg-surface px-2 text-dense text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      className="mt-1 h-8 w-full rounded-md border border-border-strong bg-surface px-2 text-dense text-ink"
                     >
                       {APPLICATION_STATUSES.map((status) => (
                         <option key={status} value={status}>
@@ -326,7 +326,7 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
                             followUpDate: event.target.value ? event.target.value : null,
                           })
                         }
-                        className="h-8 w-full rounded-md border border-border-strong bg-surface px-2 font-mono text-dense text-ink tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:bg-surface-muted disabled:text-ink-muted"
+                        className="h-8 w-full rounded-md border border-border-strong bg-surface px-2 font-mono text-dense text-ink tabular-nums disabled:bg-surface-muted disabled:text-ink-muted"
                       />
                       {job.application.followUpDate ? (
                         <button
@@ -363,7 +363,7 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
                         chosenResumeId: event.target.value ? event.target.value : null,
                       })
                     }
-                    className="mt-1 h-8 w-full rounded-md border border-border-strong bg-surface px-2 text-dense text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="mt-1 h-8 w-full rounded-md border border-border-strong bg-surface px-2 text-dense text-ink"
                   >
                     <option value="">None selected</option>
                     {resumes.map((resume) => (
@@ -401,7 +401,7 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
                     value={currentNotes}
                     onChange={(event) => setNotesDraft({ jobId, value: event.target.value })}
                     placeholder="Scratchpad for contacts, prep notes, or compensation details..."
-                    className="mt-1 min-h-[120px] w-full rounded-md border border-border-strong bg-surface p-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="mt-1 min-h-[120px] w-full rounded-md border border-border-strong bg-surface p-3 text-body text-ink"
                   />
                 </div>
               </section>
@@ -422,7 +422,7 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
                     type="button"
                     disabled={rescoreMutation.isPending}
                     onClick={() => rescoreMutation.mutate()}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-label font-medium text-ink hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-label font-medium text-ink hover:bg-surface-subtle disabled:opacity-50"
                   >
                     <RefreshCw
                       className={`h-3.5 w-3.5 ${rescoreMutation.isPending ? 'animate-spin' : ''}`}

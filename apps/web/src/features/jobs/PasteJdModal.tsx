@@ -161,7 +161,7 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
             aria-label="Close modal"
             disabled={isSubmitting}
             onClick={onClose}
-            className="rounded-md p-1.5 text-ink-secondary hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+            className="rounded-md p-1.5 text-ink-secondary hover:bg-surface-subtle hover:text-ink disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>
@@ -189,7 +189,7 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 required
-                className="mt-1 h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="mt-1 h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
                 placeholder="Backend Engineer"
               />
               {errors.title ? <p className="mt-1 text-label text-danger">{errors.title}</p> : null}
@@ -206,7 +206,7 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
                 value={company}
                 onChange={(event) => setCompany(event.target.value)}
                 required
-                className="mt-1 h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="mt-1 h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
                 placeholder="Acme Corp"
               />
               {errors.company ? (
@@ -229,7 +229,7 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
                 type="text"
                 value={location}
                 onChange={(event) => setLocation(event.target.value)}
-                className="mt-1 h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="mt-1 h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
                 placeholder="Bengaluru / Remote"
               />
             </div>
@@ -244,7 +244,7 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
                 type="url"
                 value={canonicalUrl}
                 onChange={(event) => setCanonicalUrl(event.target.value)}
-                className="mt-1 h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="mt-1 h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
                 placeholder="https://company.com/jobs/123"
               />
               {errors.canonicalUrl ? (
@@ -264,7 +264,7 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
               onChange={(event) => setJdText(event.target.value)}
               required
               rows={8}
-              className="mt-1 min-h-[180px] w-full rounded-md border border-border-strong bg-surface p-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="mt-1 min-h-[180px] w-full rounded-md border border-border-strong bg-surface p-3 text-body text-ink"
               placeholder="Paste the full plain-text job description..."
             />
             {errors.jdText ? <p className="mt-1 text-label text-danger">{errors.jdText}</p> : null}
@@ -275,14 +275,14 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="rounded-md border border-border-strong bg-surface px-3 py-1.5 text-dense font-medium text-ink hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+              className="rounded-md border border-border-strong bg-surface px-3 py-1.5 text-dense font-medium text-ink hover:bg-surface-subtle disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-md bg-accent px-3 py-1.5 text-dense font-medium text-surface hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+              className="rounded-md bg-accent px-3 py-1.5 text-dense font-medium text-surface hover:bg-accent-hover disabled:opacity-60"
             >
               {isSubmitting ? 'Saving...' : 'Save posting'}
             </button>

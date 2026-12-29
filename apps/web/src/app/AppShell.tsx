@@ -53,7 +53,7 @@ export function AppShell() {
               key={to}
               to={to}
               className={({ isActive }) =>
-                `inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-dense transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                `inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-dense transition-colors ${
                   isActive
                     ? 'bg-accent-tint font-semibold text-accent'
                     : 'font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink'
@@ -79,7 +79,7 @@ export function AppShell() {
             type="button"
             disabled={signingOut}
             onClick={() => void handleSignOut()}
-            className="inline-flex h-8 w-full items-center justify-center gap-2 rounded-md border border-border-strong bg-surface px-2.5 text-dense font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 lg:justify-start lg:border-transparent"
+            className="inline-flex h-8 w-full items-center justify-center gap-2 rounded-md border border-border-strong bg-surface px-2.5 text-dense font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-60 lg:justify-start lg:border-transparent"
           >
             <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{signingOut ? 'Signing out…' : 'Sign out'}</span>

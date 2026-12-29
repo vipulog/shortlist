@@ -149,7 +149,7 @@ export function RunsPage() {
             type="button"
             disabled={isBusy}
             onClick={() => manualRunMutation.mutate()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-accent px-3 text-[0.8125rem] font-medium text-surface transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-accent px-3 text-[0.8125rem] font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Play className="h-3.5 w-3.5" aria-hidden="true" />
             Run Search
@@ -158,7 +158,7 @@ export function RunsPage() {
             type="button"
             disabled={isBusy}
             onClick={() => retryFailedMutation.mutate()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-border-strong bg-surface px-3 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-border-strong bg-surface px-3 text-[0.8125rem] font-medium text-ink transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             Retry failed scoring
@@ -206,7 +206,7 @@ export function RunsPage() {
           </dl>
           <Link
             to="/settings"
-            className="flex items-center justify-center whitespace-nowrap px-4 py-2 text-label font-medium text-accent transition-colors hover:bg-surface-subtle hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent lg:py-2.5"
+            className="flex items-center justify-center whitespace-nowrap px-4 py-2 text-label font-medium text-accent transition-colors hover:bg-surface-subtle hover:text-accent-hover focus-visible:-outline-offset-2 lg:py-2.5"
           >
             Edit settings
           </Link>
@@ -261,7 +261,7 @@ export function RunsPage() {
           <button
             type="button"
             onClick={() => void runsQuery.refetch()}
-            className="inline-flex h-8 items-center rounded-[6px] border border-danger bg-surface px-3 text-[0.8125rem] font-medium text-danger hover:bg-danger-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex h-8 items-center rounded-[6px] border border-danger bg-surface px-3 text-[0.8125rem] font-medium text-danger hover:bg-danger-tint"
           >
             Retry
           </button>
@@ -275,7 +275,7 @@ export function RunsPage() {
             type="button"
             disabled={isBusy}
             onClick={() => manualRunMutation.mutate()}
-            className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-accent px-3 text-[0.8125rem] font-medium text-surface transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-accent px-3 text-[0.8125rem] font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Play className="h-3.5 w-3.5" aria-hidden="true" />
             Run Search

@@ -30,7 +30,7 @@ export function SummaryStrip({ summary, isLoading, isError, onRetry }: SummarySt
           <button
             type="button"
             onClick={onRetry}
-            className="rounded-md border border-danger/40 bg-surface px-2.5 py-1 text-label font-medium text-danger hover:bg-danger-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="rounded-md border border-danger/40 bg-surface px-2.5 py-1 text-label font-medium text-danger hover:bg-danger-tint"
           >
             Retry
           </button>
@@ -65,7 +65,7 @@ export function SummaryStrip({ summary, isLoading, isError, onRetry }: SummarySt
     >
       <Link
         to="/pipeline"
-        className="flex items-center justify-between gap-3 px-4 py-2.5 text-dense transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+        className="flex items-center justify-between gap-3 px-4 py-2.5 text-dense transition-colors hover:bg-surface-subtle focus-visible:-outline-offset-2"
       >
         <span className="text-label text-ink-secondary">Overdue follow-ups</span>
         <span className={`font-mono text-label font-semibold tabular-nums ${overdueTone}`}>
@@ -75,7 +75,7 @@ export function SummaryStrip({ summary, isLoading, isError, onRetry }: SummarySt
 
       <Link
         to="/pipeline"
-        className="flex items-center justify-between gap-3 px-4 py-2.5 text-dense transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+        className="flex items-center justify-between gap-3 px-4 py-2.5 text-dense transition-colors hover:bg-surface-subtle focus-visible:-outline-offset-2"
       >
         <span className="text-label text-ink-secondary">Active interviews</span>
         <span className={`font-mono text-label font-semibold tabular-nums ${interviewTone}`}>
@@ -85,7 +85,7 @@ export function SummaryStrip({ summary, isLoading, isError, onRetry }: SummarySt
 
       <Link
         to="/matches"
-        className="flex items-center justify-between gap-3 px-4 py-2.5 text-dense transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+        className="flex items-center justify-between gap-3 px-4 py-2.5 text-dense transition-colors hover:bg-surface-subtle focus-visible:-outline-offset-2"
       >
         <span className="text-label text-ink-secondary">Unreviewed matches</span>
         <span className="font-mono text-label font-semibold text-ink tabular-nums">
@@ -95,7 +95,7 @@ export function SummaryStrip({ summary, isLoading, isError, onRetry }: SummarySt
 
       <Link
         to="/runs"
-        className="flex items-center justify-between gap-3 px-4 py-2.5 text-dense transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+        className="flex items-center justify-between gap-3 px-4 py-2.5 text-dense transition-colors hover:bg-surface-subtle focus-visible:-outline-offset-2"
       >
         <span className="text-label text-ink-secondary">Last run</span>
         {summary.lastRun ? (

@@ -135,7 +135,7 @@ export function SetupPage() {
               required
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="mt-1.5 block h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="mt-1.5 block h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
             />
             {fieldErrors['email']?.[0] ? (
               <p className="mt-1 text-label text-danger">{fieldErrors['email'][0]}</p>
@@ -156,7 +156,7 @@ export function SetupPage() {
               maxLength={128}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="mt-1.5 block h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="mt-1.5 block h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
             />
             <p className="mt-1 text-label text-ink-muted">Use 8 to 128 characters.</p>
             {fieldErrors['password']?.[0] ? (
@@ -167,7 +167,7 @@ export function SetupPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-md bg-accent px-3 py-2 text-dense font-medium text-surface transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-md bg-accent px-3 py-2 text-dense font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? 'Creating account…' : 'Create account'}
           </button>

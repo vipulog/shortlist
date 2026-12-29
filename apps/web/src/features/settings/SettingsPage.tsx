@@ -66,7 +66,7 @@ export function SettingsPage() {
             type="button"
             disabled={signingOut}
             onClick={() => void handleSignOut()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 text-dense font-medium text-ink hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 text-dense font-medium text-ink hover:bg-surface-subtle disabled:opacity-60"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             {signingOut ? 'Signing out…' : 'Sign out'}

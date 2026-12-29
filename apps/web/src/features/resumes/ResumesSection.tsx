@@ -77,7 +77,7 @@ function DeleteResumeModal({ resume, deleting, onCancel, onConfirm }: DeleteModa
             type="button"
             disabled={deleting}
             onClick={onCancel}
-            className="rounded-md border border-border-strong bg-surface px-3 py-1.5 text-dense font-medium text-ink hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+            className="rounded-md border border-border-strong bg-surface px-3 py-1.5 text-dense font-medium text-ink hover:bg-surface-subtle disabled:opacity-60"
           >
             Cancel
           </button>
@@ -85,7 +85,7 @@ function DeleteResumeModal({ resume, deleting, onCancel, onConfirm }: DeleteModa
             type="button"
             disabled={deleting}
             onClick={onConfirm}
-            className="rounded-md bg-danger px-3 py-1.5 text-dense font-medium text-surface hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+            className="rounded-md bg-danger px-3 py-1.5 text-dense font-medium text-surface hover:opacity-90 disabled:opacity-60"
           >
             {deleting ? 'Deleting…' : 'Delete resume'}
           </button>
@@ -292,7 +292,7 @@ export function ResumesSection() {
               value={uploadLabel}
               disabled={uploading || atLimit}
               onChange={(event) => setUploadLabel(event.target.value)}
-              className="mt-1 block h-8 w-full rounded-md border border-border-strong bg-surface px-2.5 text-dense text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:bg-surface-muted"
+              className="mt-1 block h-8 w-full rounded-md border border-border-strong bg-surface px-2.5 text-dense text-ink disabled:bg-surface-muted"
             />
           </div>
 
@@ -307,14 +307,14 @@ export function ResumesSection() {
               accept="application/pdf,.pdf"
               disabled={uploading || atLimit}
               onChange={(event) => setUploadFile(event.target.files?.[0] ?? null)}
-              className="mt-1 block h-8 w-full rounded-md border border-border-strong bg-surface px-2 py-1 text-dense text-ink file:mr-2 file:rounded-sm file:border-0 file:bg-surface-subtle file:px-2 file:py-0.5 file:text-label file:font-medium file:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:bg-surface-muted"
+              className="mt-1 block h-8 w-full rounded-md border border-border-strong bg-surface px-2 py-1 text-dense text-ink file:mr-2 file:rounded-sm file:border-0 file:bg-surface-subtle file:px-2 file:py-0.5 file:text-label file:font-medium file:text-ink disabled:bg-surface-muted"
             />
           </div>
 
           <button
             type="submit"
             disabled={uploading || atLimit}
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-accent px-3 text-dense font-medium text-surface transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-accent px-3 text-dense font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
             {uploading ? 'Uploading…' : 'Upload PDF'}
@@ -353,7 +353,7 @@ export function ResumesSection() {
             <button
               type="button"
               onClick={() => void resumesQuery.refetch()}
-              className="mt-2 rounded-md border border-danger bg-surface px-2.5 py-1 text-label font-medium text-danger hover:bg-danger-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="mt-2 rounded-md border border-danger bg-surface px-2.5 py-1 text-label font-medium text-danger hover:bg-danger-tint"
             >
               Retry
             </button>
@@ -397,7 +397,7 @@ export function ResumesSection() {
                             setPreviewMode('scrubbed');
                           }
                         }}
-                        className="inline-flex h-8 items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 text-label font-medium text-ink hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        className="inline-flex h-8 items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 text-label font-medium text-ink hover:bg-surface-subtle"
                       >
                         {isPreviewOpen ? (
                           <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
@@ -411,7 +411,7 @@ export function ResumesSection() {
                         href={`/api/resumes/${encodeURIComponent(resume.id)}/file`}
                         download
                         rel="noopener noreferrer"
-                        className="inline-flex h-8 items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 text-label font-medium text-ink hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        className="inline-flex h-8 items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 text-label font-medium text-ink hover:bg-surface-subtle"
                       >
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
                         Download
@@ -420,7 +420,7 @@ export function ResumesSection() {
                       <button
                         type="button"
                         onClick={() => (isEditing ? setEditingId(null) : startEdit(resume))}
-                        className="inline-flex h-8 items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 text-label font-medium text-ink hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        className="inline-flex h-8 items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 text-label font-medium text-ink hover:bg-surface-subtle"
                       >
                         <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                         Edit
@@ -432,7 +432,7 @@ export function ResumesSection() {
                           setDeleteError(null);
                           setPendingDelete(resume);
                         }}
-                        className="inline-flex h-8 items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 text-label font-medium text-danger hover:bg-danger-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        className="inline-flex h-8 items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 text-label font-medium text-danger hover:bg-danger-tint"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         Delete
@@ -460,7 +460,7 @@ export function ResumesSection() {
                             maxLength={120}
                             value={editLabel}
                             onChange={(event) => setEditLabel(event.target.value)}
-                            className="mt-1 block h-8 w-full rounded-md border border-border-strong bg-surface px-2.5 text-dense text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            className="mt-1 block h-8 w-full rounded-md border border-border-strong bg-surface px-2.5 text-dense text-ink"
                           />
                         </div>
 
@@ -476,7 +476,7 @@ export function ResumesSection() {
                             type="file"
                             accept="application/pdf,.pdf"
                             onChange={(event) => setEditFile(event.target.files?.[0] ?? null)}
-                            className="mt-1 block h-8 w-full rounded-md border border-border-strong bg-surface px-2 py-1 text-dense text-ink file:mr-2 file:rounded-sm file:border-0 file:bg-surface-subtle file:px-2 file:py-0.5 file:text-label file:font-medium file:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            className="mt-1 block h-8 w-full rounded-md border border-border-strong bg-surface px-2 py-1 text-dense text-ink file:mr-2 file:rounded-sm file:border-0 file:bg-surface-subtle file:px-2 file:py-0.5 file:text-label file:font-medium file:text-ink"
                           />
                         </div>
 
@@ -484,14 +484,14 @@ export function ResumesSection() {
                           <button
                             type="button"
                             onClick={() => setEditingId(null)}
-                            className="h-8 rounded-md border border-border-strong bg-surface px-2.5 text-label font-medium text-ink hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            className="h-8 rounded-md border border-border-strong bg-surface px-2.5 text-label font-medium text-ink hover:bg-surface-subtle"
                           >
                             Cancel
                           </button>
                           <button
                             type="submit"
                             disabled={savingEdit}
-                            className="h-8 rounded-md bg-accent px-3 text-label font-medium text-surface hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+                            className="h-8 rounded-md bg-accent px-3 text-label font-medium text-surface hover:bg-accent-hover disabled:opacity-60"
                           >
                             {savingEdit ? 'Saving…' : 'Save'}
                           </button>

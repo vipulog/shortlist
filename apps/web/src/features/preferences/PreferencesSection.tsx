@@ -226,7 +226,7 @@ function PreferencesForm({ initial, initialSavedNotice, onSaved }: PreferencesFo
             setPhrasesText(event.target.value);
           }}
           placeholder={'software engineer backend\ngo developer'}
-          className="mt-1 block w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="mt-1 block w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-body text-ink"
         />
         <p className="mt-1 text-label text-ink-muted">
           One phrase per line (up to 50). Matches job titles ranked by relevance; prefer concise
@@ -254,7 +254,7 @@ function PreferencesForm({ initial, initialSavedNotice, onSaved }: PreferencesFo
               setSavedNotice(false);
               setExcludedText((prev) => appendUniqueWords(prev, COMMON_NON_DEV_EXCLUSIONS));
             }}
-            className="inline-flex h-6 items-center rounded-sm border border-border-strong bg-surface px-2 text-label font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex h-6 items-center rounded-sm border border-border-strong bg-surface px-2 text-label font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
           >
             + Common non-dev
           </button>
@@ -268,7 +268,7 @@ function PreferencesForm({ initial, initialSavedNotice, onSaved }: PreferencesFo
             setExcludedText(event.target.value);
           }}
           placeholder={'intern\nprincipal'}
-          className="mt-1 block w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="mt-1 block w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-body text-ink"
         />
         <p className="mt-1 text-label text-ink-muted">
           One entry per line (up to 100). Matched as whole words on discovered titles.
@@ -292,7 +292,7 @@ function PreferencesForm({ initial, initialSavedNotice, onSaved }: PreferencesFo
               setSavedNotice(false);
               setCountry(event.target.value);
             }}
-            className="mt-1 block h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="mt-1 block h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
           />
           <p className="mt-1 text-label text-ink-muted">ISO country code, e.g. in, us, gb.</p>
           {fieldErrors['country']?.[0] ? (
@@ -314,7 +314,7 @@ function PreferencesForm({ initial, initialSavedNotice, onSaved }: PreferencesFo
               setSavedNotice(false);
               setOpenWithinDays(event.target.value);
             }}
-            className="mt-1 block h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="mt-1 block h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink tabular-nums"
           />
           <p className="mt-1 text-label text-ink-muted">Between 1 and 365 days.</p>
           {fieldErrors['freehireOpenWithinDays']?.[0] ? (
@@ -340,7 +340,7 @@ function PreferencesForm({ initial, initialSavedNotice, onSaved }: PreferencesFo
                   type="checkbox"
                   checked={checked}
                   onChange={() => toggleSourceType(sourceType)}
-                  className="mt-0.5 h-4 w-4 rounded border-border-strong accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="mt-0.5 h-4 w-4 rounded border-border-strong accent-accent"
                 />
                 <span>
                   <span className="font-medium">{info.title}</span>
@@ -363,7 +363,7 @@ function PreferencesForm({ initial, initialSavedNotice, onSaved }: PreferencesFo
             setSavedNotice(false);
             setCountriesOnly(event.target.checked);
           }}
-          className="mt-0.5 h-4 w-4 rounded border-border-strong accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="mt-0.5 h-4 w-4 rounded border-border-strong accent-accent"
         />
         <span>
           <span className="font-medium">Restrict strictly to selected country</span>
@@ -377,7 +377,7 @@ function PreferencesForm({ initial, initialSavedNotice, onSaved }: PreferencesFo
         <button
           type="submit"
           disabled={saving}
-          className="rounded-md bg-accent px-3.5 py-2 text-dense font-medium text-surface transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-md bg-accent px-3.5 py-2 text-dense font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saving ? 'Saving…' : 'Save preferences'}
         </button>
@@ -432,7 +432,7 @@ export function PreferencesSection() {
           <button
             type="button"
             onClick={() => void preferencesQuery.refetch()}
-            className="mt-2 rounded-md border border-danger bg-surface px-2.5 py-1 text-label font-medium text-danger hover:bg-danger-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="mt-2 rounded-md border border-danger bg-surface px-2.5 py-1 text-label font-medium text-danger hover:bg-danger-tint"
           >
             Retry
           </button>

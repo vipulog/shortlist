@@ -174,7 +174,7 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
         <button
           type="button"
           onClick={() => setIsPasteOpen(true)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-dense font-medium text-surface transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-dense font-medium text-surface transition-colors hover:bg-accent-hover"
         >
           <Plus className="h-4 w-4" />
           Paste JD
@@ -196,7 +196,7 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
           </div>
           <Link
             to="/settings"
-            className="shrink-0 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-label font-medium text-ink hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="shrink-0 rounded-md border border-border-strong bg-surface px-3 py-1.5 text-label font-medium text-ink hover:bg-surface-subtle"
           >
             Open Settings
           </Link>
@@ -219,14 +219,14 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
           value={filters.q}
           onChange={(event) => updateFilters({ q: event.target.value })}
           placeholder="Search title, company, or location..."
-          className="h-8 w-full rounded-md border border-border-strong bg-surface px-3 text-dense text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-64"
+          className="h-8 w-full rounded-md border border-border-strong bg-surface px-3 text-dense text-ink placeholder:text-ink-muted sm:w-64"
         />
 
         <select
           aria-label="Minimum score"
           value={filters.minScore}
           onChange={(event) => updateFilters({ minScore: event.target.value })}
-          className="h-8 rounded-md border border-border-strong bg-surface px-2.5 text-dense text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="h-8 rounded-md border border-border-strong bg-surface px-2.5 text-dense text-ink"
         >
           <option value="">Any score</option>
           <option value="50">Score 50+</option>
@@ -239,7 +239,7 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
           aria-label="Maximum years experience"
           value={filters.maxYearsExp}
           onChange={(event) => updateFilters({ maxYearsExp: event.target.value })}
-          className="h-8 rounded-md border border-border-strong bg-surface px-2.5 text-dense text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="h-8 rounded-md border border-border-strong bg-surface px-2.5 text-dense text-ink"
         >
           <option value="">Any years</option>
           <option value="1">Up to 1 yr</option>
@@ -266,7 +266,7 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
           aria-label="Source filter"
           value={filters.source}
           onChange={(event) => updateFilters({ source: event.target.value as '' | JobSource })}
-          className="h-8 rounded-md border border-border-strong bg-surface px-2.5 text-dense text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="h-8 rounded-md border border-border-strong bg-surface px-2.5 text-dense text-ink"
         >
           <option value="">All sources</option>
           <option value="freehire">freehire</option>
@@ -277,7 +277,7 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
           aria-label="Sort jobs"
           value={filters.sort}
           onChange={(event) => updateFilters({ sort: event.target.value as JobSort })}
-          className="h-8 rounded-md border border-border-strong bg-surface px-2.5 text-dense text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="h-8 rounded-md border border-border-strong bg-surface px-2.5 text-dense text-ink"
         >
           <option value="date">Newest first</option>
           <option value="score">Highest score</option>
@@ -379,7 +379,7 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
                     <button
                       type="button"
                       onClick={() => setSelectedJobId(item.id)}
-                      className="block max-w-full truncate text-left text-dense font-medium text-ink hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      className="block max-w-full truncate text-left text-dense font-medium text-ink hover:text-accent"
                     >
                       {item.title}
                     </button>
@@ -445,7 +445,7 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
                           onClick={() =>
                             quickPatchMutation.mutate({ jobId: item.id, status: 'saved' })
                           }
-                          className="rounded-md p-1.5 text-ink-secondary hover:bg-surface hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40"
+                          className="rounded-md p-1.5 text-ink-secondary hover:bg-surface hover:text-accent disabled:opacity-40"
                         >
                           <Bookmark className="h-3.5 w-3.5" />
                         </button>
@@ -456,7 +456,7 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
                           onClick={() =>
                             quickPatchMutation.mutate({ jobId: item.id, status: 'dismissed' })
                           }
-                          className="rounded-md p-1.5 text-ink-secondary hover:bg-surface hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40"
+                          className="rounded-md p-1.5 text-ink-secondary hover:bg-surface hover:text-danger disabled:opacity-40"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
