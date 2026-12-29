@@ -401,7 +401,7 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
                     value={currentNotes}
                     onChange={(event) => setNotesDraft({ jobId, value: event.target.value })}
                     placeholder="Scratchpad for contacts, prep notes, or compensation details..."
-                    className="mt-1 min-h-[120px] w-full rounded-md border border-border-strong bg-surface p-3 text-body leading-relaxed text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="mt-1 min-h-[120px] w-full rounded-md border border-border-strong bg-surface p-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   />
                 </div>
               </section>
@@ -494,7 +494,7 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
 
                     <div>
                       <p className="text-label font-medium text-ink-secondary">Reasoning</p>
-                      <p className="mt-1 max-w-[68ch] text-body leading-relaxed whitespace-pre-wrap text-ink">
+                      <p className="mt-1 max-w-[68ch] text-body whitespace-pre-wrap text-ink">
                         {latestScore.reasoning}
                       </p>
                     </div>
@@ -510,7 +510,7 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
                 <h3 className="text-label font-medium tracking-wide text-ink-secondary uppercase">
                   Job description
                 </h3>
-                <div className="mt-2 max-w-[68ch] text-body leading-relaxed whitespace-pre-wrap text-ink">
+                <div className="mt-2 max-w-[68ch] text-body whitespace-pre-wrap text-ink">
                   {job.jdText}
                 </div>
               </section>

@@ -264,7 +264,7 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
               onChange={(event) => setJdText(event.target.value)}
               required
               rows={8}
-              className="mt-1 min-h-[180px] w-full rounded-md border border-border-strong bg-surface p-3 text-body leading-relaxed text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="mt-1 min-h-[180px] w-full rounded-md border border-border-strong bg-surface p-3 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               placeholder="Paste the full plain-text job description..."
             />
             {errors.jdText ? <p className="mt-1 text-label text-danger">{errors.jdText}</p> : null}
