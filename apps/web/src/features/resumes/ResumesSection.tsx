@@ -514,7 +514,7 @@ export function ResumesSection() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-label font-medium text-ink">
                           {previewMode === 'scrubbed'
-                            ? 'Contact-info-redacted preview (exact text sent to scoring)'
+                            ? 'Contact-info-redacted preview (sent to scoring with closing tags escaped)'
                             : 'Raw extracted PDF text'}
                         </p>
                         <div className="flex rounded-md border border-border bg-surface p-0.5">

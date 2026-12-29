@@ -100,7 +100,7 @@ test.describe.serial('Shortlist offline smoke flows', () => {
     await page.getByRole('button', { name: 'Upload PDF' }).click();
 
     await expect(
-      page.getByText('Contact-info-redacted preview (exact text sent to scoring)'),
+      page.getByText('Contact-info-redacted preview (sent to scoring with closing tags escaped)'),
     ).toBeVisible();
     const redactedPreview = page.getByRole('region', { name: 'Resumes' }).locator('pre');
     await expect(redactedPreview).toContainText('[email removed]');

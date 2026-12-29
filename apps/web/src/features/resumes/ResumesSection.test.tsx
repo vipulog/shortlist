@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 describe('ResumesSection', () => {
-  it('shows exact contact-info-redacted preview and raw extracted text toggle', async () => {
+  it('shows contact-info-redacted preview and raw extracted text toggle', async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       'fetch',
@@ -53,7 +53,7 @@ describe('ResumesSection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Preview' }));
     expect(
-      screen.getByText('Contact-info-redacted preview (exact text sent to scoring)'),
+      screen.getByText('Contact-info-redacted preview (sent to scoring with closing tags escaped)'),
     ).toBeInTheDocument();
     expect(screen.getByText(SAMPLE_RESUME.scrubbedText)).toBeInTheDocument();
     expect(screen.getByText(/not full PII anonymization/i)).toBeInTheDocument();
