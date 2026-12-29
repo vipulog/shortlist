@@ -38,7 +38,7 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-page-title font-semibold tracking-tight text-ink">Settings</h1>
+        <h1 className="text-page-title font-semibold text-ink">Settings</h1>
         <p className="mt-1 text-body text-ink-secondary">
           Manage your resumes, discovery preferences, and account session.
         </p>

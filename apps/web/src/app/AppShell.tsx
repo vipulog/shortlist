@@ -39,9 +39,7 @@ export function AppShell() {
     <div className="flex min-h-screen flex-col bg-canvas text-ink lg:flex-row">
       <aside className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3 lg:sticky lg:top-0 lg:h-screen lg:w-[220px] lg:shrink-0 lg:flex-col lg:items-stretch lg:justify-start lg:gap-0 lg:border-r lg:border-b-0 lg:p-4">
         <div className="flex items-center lg:px-2 lg:py-1">
-          <span className="text-section-title font-semibold tracking-tight text-ink">
-            Shortlist
-          </span>
+          <span className="text-section-title font-semibold text-ink">Shortlist</span>
         </div>
 
         <nav

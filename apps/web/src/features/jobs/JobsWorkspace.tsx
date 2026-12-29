@@ -168,7 +168,7 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-page-title font-semibold tracking-tight text-ink">{meta.title}</h1>
+          <h1 className="text-page-title font-semibold text-ink">{meta.title}</h1>
           <p className="mt-0.5 text-dense text-ink-secondary">{meta.subtitle}</p>
         </div>
         <button

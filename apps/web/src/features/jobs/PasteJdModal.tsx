@@ -144,7 +144,7 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
         role="dialog"
         aria-modal="true"
         aria-labelledby="paste-jd-title"
-        className="w-full max-w-xl rounded-lg border border-border bg-surface shadow-[var(--shadow-popover)]"
+        className="w-full max-w-xl rounded-lg border border-border bg-surface shadow-popover"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-border px-5 py-3.5">

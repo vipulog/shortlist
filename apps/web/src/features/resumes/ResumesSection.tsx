@@ -60,8 +60,7 @@ function DeleteResumeModal({ resume, deleting, onCancel, onConfirm }: DeleteModa
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-resume-title"
-        className="w-full max-w-[420px] rounded-lg border border-border bg-surface p-6"
-        style={{ boxShadow: 'var(--shadow-popover)' }}
+        className="w-full max-w-[420px] rounded-lg border border-border bg-surface p-6 shadow-popover"
         onClick={(event) => event.stopPropagation()}
       >
         <h3 id="delete-resume-title" className="text-section-title font-semibold text-ink">

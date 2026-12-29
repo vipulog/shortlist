@@ -52,9 +52,6 @@ typography:
     lineHeight: 1.35
   mono:
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace'
-    fontSize: '0.75rem'
-    fontWeight: 500
-    lineHeight: 1.4
 rounded:
   sm: '4px'
   md: '6px'
@@ -127,7 +124,7 @@ Warm neutral paper and ink grounds the workspace, with muted semantic tints for 
 
 - **UI & Reading (System Sans):** `system-ui, -apple-system, sans-serif` for navigation, controls, and long-form plain-text job descriptions (`14px` / `1.55` line-height, `68ch` max width for readability).
 - **Dense Data (`13px` / `1.45`):** Used in list rows, data tables, and filter toolbars.
-- **Monospace (System Mono):** `ui-monospace, SFMono-Regular, Menlo, monospace` for match scores, counts, and redacted resume text previews. Numeric columns, scores, and dates use `tabular-nums`.
+- **Monospace (System Mono):** `ui-monospace, SFMono-Regular, Menlo, monospace` (`font-mono`) paired with `text-label` or `text-dense` and weight utilities for match scores, counts, and redacted resume text previews. Numeric columns, scores, and dates use `tabular-nums`.
 
 ## Tailwind CSS v4 `@theme` Tokens
 
@@ -169,8 +166,10 @@ Canonical theme tokens for `apps/web/src/app/index.css`:
 
   --text-page-title: 1.25rem;
   --text-page-title--line-height: 1.3;
+  --text-page-title--letter-spacing: -0.015em;
   --text-section-title: 1rem;
   --text-section-title--line-height: 1.4;
+  --text-section-title--letter-spacing: -0.01em;
   --text-body: 0.875rem;
   --text-body--line-height: 1.55;
   --text-dense: 0.8125rem;

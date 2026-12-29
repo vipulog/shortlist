@@ -96,9 +96,7 @@ export function SetupPage() {
       <section className="w-full max-w-[400px] rounded-lg border border-border bg-surface p-6">
         <header>
           <p className="text-label font-medium text-ink-muted">Shortlist</p>
-          <h1 className="mt-1 text-page-title font-semibold tracking-tight text-ink">
-            Create owner account
-          </h1>
+          <h1 className="mt-1 text-page-title font-semibold text-ink">Create owner account</h1>
           <p className="mt-2 text-body text-ink-secondary">
             Set up your single-owner login. Account creation locks permanently after this step.
           </p>

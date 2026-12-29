@@ -148,7 +148,7 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
         role="dialog"
         aria-modal="true"
         aria-label={job ? `${job.title} details` : 'Job details'}
-        className="relative z-10 flex h-full w-full flex-col border-l border-border bg-surface shadow-[var(--shadow-drawer)] sm:w-[560px]"
+        className="relative z-10 flex h-full w-full flex-col border-l border-border bg-surface shadow-drawer sm:w-[560px]"
       >
         <header className="sticky top-0 z-10 border-b border-border bg-surface px-5 py-4">
           <div className="flex items-start justify-between gap-3">
