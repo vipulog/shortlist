@@ -18,6 +18,6 @@ Score one job per structured LLM call against all active redacted resumes (each 
 
 ## Consequences
 
-- Exact text previewed in Settings matches the exact text sent to the LLM.
+- Settings previews the same contact-info-redacted text embedded in the LLM prompt (with closing XML tags escaped as `&lt;/`).
 - Replacing or deleting a resume triggers zero automatic LLM spend; owners re-score per job on demand.
 - Failed re-scoring on an already-scored job preserves its existing `'scored'` status.

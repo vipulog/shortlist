@@ -8,7 +8,7 @@ Provide one calm `/settings` view composing resume management, search/discovery 
 
 - **Layout:** Follows `DESIGN.md` stacked `--color-surface` form section cards (`1px` border, `8px` radius, `24px` vertical gap) within the workspace frame.
 - **Sections:**
-  1. **Resumes (`ResumesSection`):** Upload up to 5 PDFs, edit label or replace file, inspect exact contact-info-redacted text preview, download PDF, and delete with confirmation modal.
+  1. **Resumes (`ResumesSection`):** Upload up to 5 PDFs, edit label or replace file, inspect contact-info-redacted text preview (closing XML tags escaped as `&lt;/` when embedded in the LLM prompt), download PDF, and delete with confirmation modal.
   2. **Search Preferences (`PreferencesSection`):** Edit target search phrases, country, excluded title words, and `freehire` defaults (`source_type`, `open_within_days`, `countries_only`).
      - Under `Target search phrases`, show title/relevance helper text, a dynamic 1-line budget readout from read-only `runLimits` (`N phrase(s) · up to min(N × maxPagesPerPhrase × 100, maxFetchedPerRun) fetched/run · maxJobsScoredPerRun scored/run`), and a soft `text-warning` hint when phrases share base words (after stripping role-suffix/stop words) or use broad single-word `"QA"`.
      - Warn on `Aggregators` with `~3× volume, reposts, and unrelated titles`.

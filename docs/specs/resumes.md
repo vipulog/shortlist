@@ -2,7 +2,7 @@
 
 ## Goal
 
-Manage up to `maxResumes` (default 5) uploaded PDF resumes per owner with strict validation, exact contact-info-redacted text preview, safe file replacement/deletion, and authenticated downloads.
+Manage up to `maxResumes` (default 5) uploaded PDF resumes per owner with strict validation, contact-info-redacted text preview (closing XML tags escaped as `&lt;/` when embedded in the LLM prompt), safe file replacement/deletion, and authenticated downloads.
 
 ## Requirements
 
