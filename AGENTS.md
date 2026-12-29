@@ -12,11 +12,10 @@ Concise engineering rules for coding agents working in Shortlist.
   1. Code, `packages/contracts/`, `eslint.config.js`, and `package.json` (enforced behavior, boundaries, and commands)
   2. [docs/adr/](docs/adr/) — durable architectural decisions and trade-offs
   3. [docs/specs/](docs/specs/) — living per-feature behavior, contracts, and invariants
-  4. [docs/plans/](docs/plans/) — point-in-time implementation checklists (historical; do not retroactively rewrite after later changes)
 
 ## Feature Development Cycle
 
-1. **Spec & plan:** Read matching `docs/adr/` and `docs/specs/` first. For a new feature, add one focused `docs/specs/<feature>.md` (behavior, contracts, edge cases) and `docs/plans/<feature>.md` (ordered steps). For changes to an existing feature, update its spec and add a new change-scoped `docs/plans/<change>.md` only for multi-step work.
+1. **Spec:** Read matching `docs/adr/` and `docs/specs/` first. For a new feature, add one focused `docs/specs/<feature>.md` (behavior, contracts, edge cases). For changes to an existing feature, update its spec.
 2. **Implement:** Update `packages/contracts/` first for API/DTO changes, then `apps/api/` and `apps/web/`, respecting module boundaries, [DESIGN.md](DESIGN.md), and frontend reuse rules. Add schema changes as new migrations under `apps/api/migrations/`; never edit an applied migration.
 3. **Test:** Follow [docs/writing-good-tests.md](docs/writing-good-tests.md) — unit tests for pure logic and UI states, integration tests against a `_test` database for DB/concurrency/auth/rollback invariants, and offline Playwright E2E tests (`tests/e2e/`) for user-facing flow changes.
 4. **Update durable docs:** Sync `docs/specs/<feature>.md` if implementation changed behavior or edge cases. Add or supersede a numbered ADR in `docs/adr/` when an architectural decision changes.
