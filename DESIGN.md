@@ -217,7 +217,7 @@ Canonical theme tokens for `apps/web/src/app/index.css`:
 
 ## Components & Recurring Surfaces
 
-- **App Shell & Sidebar:** Left sidebar on `--color-surface` with a `1px` right border. Active item uses `--color-accent-tint` background, `--color-accent` text, and `600` weight. Primary navigation is a single vertical list with the primary action (e.g., running discovery or adding a job) anchored near the top.
+- **App Shell & Sidebar:** Left sidebar on `--color-surface` with a `1px` right border. Active item uses `--color-accent-tint` background, `--color-accent` text, and `600` weight. Primary navigation is a single vertical list between the `Shortlist` wordmark and `Sign out`; contextual primary actions (such as `Paste JD` and `Run Search`) sit right-aligned in their page headers.
 - **Compact Summary Strip:** Single horizontal bar (`40px`–`48px` height) on `--color-surface` with `1px` border and `8px` radius. Displays 3–4 inline label-value pairs separated by subtle vertical hairlines instead of oversized KPI cards.
 - **Filter Toolbar:** Single-row flex/wrap bar (`12px` gap) housing search input, compact dropdown filters, and a right-aligned clear/reset link when filters are active. Controls share a `32px` height.
 - **Dense List Rows:** `48px`–`56px` row height on `--color-surface` separated by `1px` bottom borders. Left side carries role title (`500` weight) + company/location metadata (`--color-ink-secondary`); right side carries score/status badges, follow-up date (`tabular-nums`), and quick-action icon buttons revealed or emphasized on hover/focus. Selected row uses `--color-accent-tint` with a `2px` left accent bar.
