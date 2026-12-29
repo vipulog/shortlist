@@ -8,6 +8,10 @@ repos:
       - id: check-added-large-files
         args: ['--maxkb=500']
       - id: check-yaml
+        exclude: ^pnpm-lock\.yaml$
+      - id: check-yaml
+        files: ^pnpm-lock\.yaml$
+        args: ['--allow-multiple-documents']
       - id: check-json
 
   - repo: https://github.com/gitleaks/gitleaks
