@@ -1,4 +1,5 @@
 import type {
+  FreehireSourceType,
   IngestRunCreatedDto,
   IngestRunDto,
   IngestStatus,
@@ -7,9 +8,16 @@ import type {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Play, RefreshCw, RotateCcw } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { ApiClientError, apiRequest } from '../../app/api-client.js';
 
 const POLL_INTERVAL_MS = 2000;
+
+const SOURCE_TYPE_SHORT_LABELS: Record<FreehireSourceType, string> = {
+  ats: 'ATS',
+  company: 'Company',
+  aggregator: 'Aggregators',
+};
 
 const STATUS_BADGE_CLASSES: Record<IngestStatus, string> = {
   running: 'bg-info-tint text-info',
@@ -170,26 +178,49 @@ export function RunsPage() {
       </header>
 
       {preferences ? (
-        <div className="rounded-[8px] border border-border bg-surface px-4 py-2 text-[0.8125rem] text-ink-secondary tabular-nums">
-          <span>
-            {preferences.targetSearchPhrases.length}{' '}
-            {preferences.targetSearchPhrases.length === 1 ? 'phrase' : 'phrases'}
-          </span>
-          <span aria-hidden="true" className="mx-2 text-border-strong">
-            ·
-          </span>
-          <span>{preferences.freehireSourceTypes.join(', ')}</span>
-          <span aria-hidden="true" className="mx-2 text-border-strong">
-            ·
-          </span>
-          <span>{preferences.freehireOpenWithinDays}d</span>
-          <span aria-hidden="true" className="mx-2 text-border-strong">
-            ·
-          </span>
-          <span>
-            max {formatNumber(preferences.runLimits.maxFetchedPerRun)} fetched /{' '}
-            {formatNumber(preferences.runLimits.maxJobsScoredPerRun)} scored per run
-          </span>
+        <div className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface lg:min-h-[44px] lg:flex-row lg:items-stretch lg:divide-x lg:divide-y-0">
+          <dl className="grid flex-1 grid-cols-2 lg:flex lg:items-stretch">
+            <div className="flex items-center justify-between gap-3 border-b border-r border-border px-4 py-2.5 lg:border-b-0 lg:justify-start lg:gap-2">
+              <dt className="text-label text-ink-secondary">Phrases</dt>
+              <dd className="font-mono text-label font-semibold text-ink tabular-nums">
+                {formatNumber(preferences.targetSearchPhrases.length)}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5 lg:flex-1 lg:border-b-0 lg:border-r lg:justify-start lg:gap-2">
+              <dt className="text-label text-ink-secondary">Sources</dt>
+              <dd className="truncate text-label font-medium text-ink">
+                {preferences.freehireSourceTypes
+                  .map((source) => SOURCE_TYPE_SHORT_LABELS[source])
+                  .join(', ')}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 border-r border-border px-4 py-2.5 lg:justify-start lg:gap-2">
+              <dt className="text-label text-ink-secondary">Window</dt>
+              <dd className="whitespace-nowrap font-mono text-label font-medium text-ink tabular-nums">
+                {preferences.freehireOpenWithinDays}{' '}
+                {preferences.freehireOpenWithinDays === 1 ? 'day' : 'days'}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-4 py-2.5 lg:justify-start lg:gap-2">
+              <dt className="whitespace-nowrap text-label text-ink-secondary">Run cap</dt>
+              <dd className="whitespace-nowrap font-mono text-label font-medium text-ink tabular-nums">
+                {formatNumber(preferences.runLimits.maxFetchedPerRun)} fetch
+                <span
+                  aria-hidden="true"
+                  className="mx-1.5 font-sans font-normal text-border-strong"
+                >
+                  /
+                </span>
+                {formatNumber(preferences.runLimits.maxJobsScoredPerRun)} score
+              </dd>
+            </div>
+          </dl>
+          <Link
+            to="/settings"
+            className="flex items-center justify-center whitespace-nowrap px-4 py-2 text-label font-medium text-accent transition-colors hover:bg-surface-subtle hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent lg:py-2.5"
+          >
+            Edit settings
+          </Link>
         </div>
       ) : null}
 

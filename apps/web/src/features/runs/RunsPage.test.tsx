@@ -3,6 +3,7 @@ import type { IngestRunDto, PreferencesDto } from '@shortlist/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RunsPage } from './RunsPage.js';
 
@@ -63,9 +64,11 @@ function renderWithQueryClient() {
   });
   const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
   render(
-    <QueryClientProvider client={queryClient}>
-      <RunsPage />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <RunsPage />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
   return { queryClient, invalidateSpy };
 }
@@ -285,10 +288,19 @@ describe('RunsPage', () => {
 
     renderWithQueryClient();
 
-    expect(await screen.findByText('2 phrases')).toBeInTheDocument();
-    expect(screen.getByText('ats, company')).toBeInTheDocument();
-    expect(screen.getByText('14d')).toBeInTheDocument();
-    expect(screen.getByText('max 500 fetched / 50 scored per run')).toBeInTheDocument();
+    expect(await screen.findByText('Phrases')).toBeInTheDocument();
+    expect(screen.getByText('2')).toBeInTheDocument();
+    expect(screen.getByText('Sources')).toBeInTheDocument();
+    expect(screen.getByText('ATS, Company')).toBeInTheDocument();
+    expect(screen.getByText('Window')).toBeInTheDocument();
+    expect(screen.getByText('14 days')).toBeInTheDocument();
+    expect(screen.getByText('Run cap')).toBeInTheDocument();
+    expect(screen.getByText(/500 fetch/)).toBeInTheDocument();
+    expect(screen.getByText(/50 score/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Edit settings' })).toHaveAttribute(
+      'href',
+      '/settings',
+    );
 
     const capNotices = screen.getAllByText('Fetch cap reached — more matches available');
     expect(capNotices).toHaveLength(1);
