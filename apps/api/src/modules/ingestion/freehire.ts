@@ -363,15 +363,17 @@ export function createFreehireClient(options: CreateFreehireClientOptions): Free
         const rawPayload: unknown = await response.json();
         parsed = freehireResponseSchema.parse(rawPayload);
       } catch (error) {
-        emitRecord({
-          phrase: params.phrase,
-          page,
-          offset,
-          status: response.status,
-          durationMs,
-          returned: 0,
-          total: null,
-        });
+        if (!callOptions?.signal?.aborted) {
+          emitRecord({
+            phrase: params.phrase,
+            page,
+            offset,
+            status: response.status,
+            durationMs,
+            returned: 0,
+            total: null,
+          });
+        }
         throw error;
       }
 

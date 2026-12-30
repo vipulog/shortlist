@@ -627,6 +627,36 @@ describe('createFreehireClient', () => {
       ),
     ).rejects.toBeInstanceOf(FreehireIgnoredParamsError);
 
+    const bodyAbortController = new AbortController();
+    const bodyAbortClient = createFreehireClient({
+      baseUrl: 'https://freehire.example/api/v1',
+      userAgent: 'shortlist-test/0.1',
+      sleep: async () => undefined,
+      fetchImpl: async () =>
+        ({
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          json: async () => {
+            bodyAbortController.abort();
+            throw new DOMException('Aborted mid-body', 'AbortError');
+          },
+        }) as unknown as Response,
+    });
+    await expect(
+      bodyAbortClient.searchPhrase(
+        {
+          phrase: 'bodyabort',
+          country: 'in',
+          sourceTypes: ['ats'],
+          openWithinDays: 14,
+          countriesOnly: false,
+          maxPagesPerPhrase: 1,
+        },
+        { signal: bodyAbortController.signal, onProviderRequest },
+      ),
+    ).rejects.toThrow('Aborted mid-body');
+
     expect(records).toEqual([
       { status: 0, returned: 0, phrase: 'net' },
       { status: 0, returned: 0, phrase: 'timeout' },
