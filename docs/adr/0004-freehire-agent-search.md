@@ -22,3 +22,4 @@ Integrate with `freehire`'s `GET /api/v1/agent/jobs/search?description_format=te
 
 - No silent parameter ignoring or tracking-parameter duplication.
 - Manual JD paste remains available as a full fallback during upstream outages.
+- Trade-offs: relies on a third-party API (`freehire`); aborting on non-empty `ignored_params`/`ignored_values` sacrifices partial recall to prevent silent drops; `posting_language=en` drops roughly 5% of non-English or untagged postings; and fetch caps can miss deeper matches.
