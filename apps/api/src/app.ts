@@ -166,7 +166,7 @@ export function createAppRuntime(deps: AppDeps): AppRuntime {
     res.status(created ? 201 : 200).json(responseJob);
   });
 
-  // /api/jobs enforces requireAuth for both jobs routes and POST /api/jobs/:id/rescore below,
+  // Mount both jobs and matching routers under /api/jobs behind a single requireAuth check
   // while keeping unknown /api/* routes returning 404 instead of 401.
   app.use(
     '/api/jobs',
@@ -175,8 +175,8 @@ export function createAppRuntime(deps: AppDeps): AppRuntime {
       pool: deps.pool,
       getScoringContext: matchingService.getScoringContext,
     }),
+    createMatchingRouter(matchingService),
   );
-  app.use('/api', createMatchingRouter(matchingService));
   app.use('/api/applications', requireAuth, createApplicationsRouter({ pool: deps.pool }));
   app.use(
     '/api/views',

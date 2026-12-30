@@ -209,7 +209,7 @@ function buildTestApp(config: AppConfig, router: ReturnType<typeof createMatchin
   app.use(createRequestIdMiddleware());
   app.use(express.json());
   app.use(createCsrfGuard(config.appOrigins));
-  app.use('/api', router);
+  app.use('/api/jobs', router);
   app.use(createErrorHandler(logger));
   return app;
 }

@@ -160,4 +160,31 @@ describe('createApp shell', () => {
     expect(queries).toHaveLength(2);
     expect(queries.every((sql) => !sql.includes('sessions'))).toBe(true);
   });
+
+  it('requires auth for POST /api/jobs/:id/rescore while keeping unknown /api routes 404', async () => {
+    const app = createApp({
+      config: createTestConfig(),
+      pool: dummyPool,
+      logger: createLogger(),
+      validateSession: async () => null,
+    });
+
+    const sampleId = '11111111-1111-4111-8111-111111111111';
+    const noCookie = await request(app)
+      .post(`/api/jobs/${sampleId}/rescore`)
+      .set('Origin', 'http://localhost:5173');
+    expect(noCookie.status).toBe(401);
+    expect(noCookie.body.error.code).toBe('UNAUTHORIZED');
+
+    const badCookie = await request(app)
+      .post(`/api/jobs/${sampleId}/rescore`)
+      .set('Origin', 'http://localhost:5173')
+      .set('Cookie', `${SESSION_COOKIE_NAME}=bad-token`);
+    expect(badCookie.status).toBe(401);
+    expect(badCookie.body.error.code).toBe('UNAUTHORIZED');
+
+    const unknown = await request(app).get('/api/does-not-exist');
+    expect(unknown.status).toBe(404);
+    expect(unknown.body.error.code).toBe('NOT_FOUND');
+  });
 });
