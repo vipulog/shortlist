@@ -90,9 +90,16 @@ export function SettingsPage() {
         ) : meQuery.isError ? (
           <div
             role="alert"
-            className="mt-4 rounded-md border border-danger bg-danger-tint px-3 py-2 text-dense text-danger whitespace-pre-wrap"
+            className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger bg-danger-tint px-3 py-2 text-dense text-danger whitespace-pre-wrap"
           >
-            Could not load account details.
+            <p>Could not load account details.</p>
+            <button
+              type="button"
+              onClick={() => void meQuery.refetch()}
+              className="inline-flex h-8 items-center rounded-md border border-danger/40 bg-surface px-3 text-label font-medium text-danger hover:bg-danger-tint"
+            >
+              Retry
+            </button>
           </div>
         ) : meQuery.data ? (
           <dl className="mt-4 grid gap-4 rounded-md border border-border bg-surface-subtle p-4 sm:grid-cols-2">

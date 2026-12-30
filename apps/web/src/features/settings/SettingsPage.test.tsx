@@ -83,4 +83,65 @@ describe('SettingsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(await screen.findByText('Login View')).toBeInTheDocument();
   });
+
+  it('shows retry button when account details fail to load and refetches on click', async () => {
+    const user = userEvent.setup();
+    let meCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === '/api/resumes') {
+          return new Response(JSON.stringify([]), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        if (url === '/api/preferences') {
+          return new Response(
+            JSON.stringify({
+              targetSearchPhrases: [],
+              country: 'in',
+              excludedTitleWords: [],
+              freehireSourceTypes: ['ats', 'company'],
+              freehireOpenWithinDays: 14,
+              freehireCountriesOnly: false,
+              updatedAt: '2026-12-28T10:00:00.000Z',
+              runLimits: { maxFetchedPerRun: 500, maxJobsScoredPerRun: 50, maxPagesPerPhrase: 3 },
+              resumeLimits: { maxResumes: 5, maxResumeBytes: 5_242_880, maxResumeChars: 6000 },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        if (url === '/api/auth/me') {
+          meCalls += 1;
+          if (meCalls === 1) {
+            return new Response(
+              JSON.stringify({
+                error: { code: 'INTERNAL_ERROR', message: 'Database unavailable' },
+              }),
+              { status: 500, headers: { 'Content-Type': 'application/json' } },
+            );
+          }
+          return new Response(
+            JSON.stringify({
+              userId: 1,
+              email: 'owner@example.com',
+              llmConfigured: true,
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(null, { status: 404 });
+      }),
+    );
+
+    renderSettingsPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load account details.');
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('owner@example.com')).toBeInTheDocument();
+    expect(screen.getByText('Configured')).toBeInTheDocument();
+    expect(meCalls).toBe(2);
+  });
 });
