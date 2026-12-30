@@ -13,6 +13,19 @@ const DEFAULT_ORIGINS = [
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 
+const httpUrlSchema = z
+  .string()
+  .trim()
+  .url()
+  .refine((value) => {
+    try {
+      const protocol = new URL(value).protocol;
+      return protocol === 'http:' || protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }, 'URL must use http:// or https:// protocol');
+
 const optionalNonEmptyString = z.preprocess(
   (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
   z.string().trim().min(1).optional(),
@@ -47,8 +60,8 @@ const rawEnvSchema = z.object({
   LLM_BASE_URL: optionalNonEmptyString,
   LLM_API_KEY: optionalNonEmptyString,
   LLM_MODEL: optionalNonEmptyString,
-  FREEHIRE_BASE_URL: z.string().trim().url().default('https://freehire.me/api/v1'),
-  FREEHIRE_HEALTH_URL: z.string().trim().url().default('https://freehire.me/health'),
+  FREEHIRE_BASE_URL: httpUrlSchema.default('https://freehire.me/api/v1'),
+  FREEHIRE_HEALTH_URL: httpUrlSchema.default('https://freehire.me/health'),
   FREEHIRE_USER_AGENT: z.string().trim().min(1).default('shortlist/0.1'),
   MAX_RESUMES: z.coerce.number().int().min(1).max(20).default(5),
   MAX_RESUME_BYTES: z.coerce.number().int().min(1).max(5242880).default(5242880),

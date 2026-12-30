@@ -13,4 +13,28 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...BASE_ENV, MAX_RESUME_BYTES: '5242880' }).maxResumeBytes).toBe(5242880);
     expect(() => loadConfig({ ...BASE_ENV, MAX_RESUME_BYTES: '5242881' })).toThrow(ZodError);
   });
+
+  it('restricts FREEHIRE_BASE_URL and FREEHIRE_HEALTH_URL to http(s)', () => {
+    expect(
+      loadConfig({
+        ...BASE_ENV,
+        FREEHIRE_BASE_URL: 'http://127.0.0.1:4199/api/v1',
+        FREEHIRE_HEALTH_URL: 'https://freehire.me/health',
+      }),
+    ).toMatchObject({
+      freehireBaseUrl: 'http://127.0.0.1:4199/api/v1',
+      freehireHealthUrl: 'https://freehire.me/health',
+    });
+
+    for (const badUrl of [
+      'ftp://example.com/api',
+      'file:///etc/passwd',
+      'javascript:alert(1)',
+      'not-a-url',
+      '',
+    ]) {
+      expect(() => loadConfig({ ...BASE_ENV, FREEHIRE_BASE_URL: badUrl })).toThrow(ZodError);
+      expect(() => loadConfig({ ...BASE_ENV, FREEHIRE_HEALTH_URL: badUrl })).toThrow(ZodError);
+    }
+  });
 });
