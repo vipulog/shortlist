@@ -128,73 +128,7 @@ Warm neutral paper and ink grounds the workspace, with muted semantic tints for 
 
 ## Tailwind CSS v4 `@theme` Tokens
 
-Canonical theme tokens for `apps/web/src/app/index.css`:
-
-```css
-@import 'tailwindcss';
-
-@theme {
-  /* Colors */
-  --color-canvas: #f8f7f4;
-  --color-surface: #ffffff;
-  --color-surface-subtle: #f1efe9;
-  --color-surface-muted: #e8e5dd;
-
-  --color-ink: #18181b;
-  --color-ink-secondary: #52525b;
-  --color-ink-muted: #71717a;
-
-  --color-border: #e4e2da;
-  --color-border-strong: #d4d0c5;
-
-  --color-accent: #0f5c5c;
-  --color-accent-hover: #0b4747;
-  --color-accent-tint: #eef6f6;
-
-  --color-positive: #1f6f4a;
-  --color-positive-tint: #edf7f1;
-  --color-warning: #9a5b13;
-  --color-warning-tint: #fdf4e7;
-  --color-danger: #a62b2b;
-  --color-danger-tint: #fceeed;
-  --color-info: #255785;
-  --color-info-tint: #eef4fa;
-
-  /* Typography */
-  --font-sans: system-ui, -apple-system, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  --text-page-title: 1.25rem;
-  --text-page-title--line-height: 1.3;
-  --text-page-title--letter-spacing: -0.015em;
-  --text-section-title: 1rem;
-  --text-section-title--line-height: 1.4;
-  --text-section-title--letter-spacing: -0.01em;
-  --text-body: 0.875rem;
-  --text-body--line-height: 1.55;
-  --text-dense: 0.8125rem;
-  --text-dense--line-height: 1.45;
-  --text-label: 0.75rem;
-  --text-label--line-height: 1.35;
-
-  /* Spacing */
-  --spacing-xs: 4px;
-  --spacing-sm: 8px;
-  --spacing-md: 12px;
-  --spacing-lg: 16px;
-  --spacing-xl: 24px;
-  --spacing-2xl: 32px;
-
-  /* Radii */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-
-  /* Elevation */
-  --shadow-drawer: -8px 0 24px -4px rgb(24 24 27 / 0.08);
-  --shadow-popover: 0 4px 16px -2px rgb(24 24 27 / 0.1);
-}
-```
+Canonical Tailwind CSS v4 `@theme` tokens (colors, typography, radii, and elevation) live in [`apps/web/src/app/index.css`](apps/web/src/app/index.css) as the single source of truth.
 
 ## Layout
 
