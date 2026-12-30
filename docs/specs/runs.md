@@ -6,7 +6,7 @@ Discovery and retry run history view (`/runs`) displaying active progress, stage
 
 ## Requirements
 
-- **Actions:** Provide `Run Search` (`POST /api/ingest/runs`) and `Retry failed scoring` (`POST /api/ingest/runs/retry-failed`) buttons. Disable both while any run has `status === 'running'`, and display inline conflict or request errors clearly.
+- **Actions:** Provide `Run Search` (`POST /api/ingest/runs`) and `Retry failed scoring` (`POST /api/ingest/runs/retry-failed`) buttons. Disable run action buttons while any run has `status === 'running'` or while a start/retry request is in flight, and display inline conflict or request errors clearly.
 - **Config summary strip:** When `GET /api/preferences` resolves, render a structured `<dl>` bar showing `Phrases` (count), `Sources` (labeled `ATS`, `Company`, `Aggregators`), `Window` (days), and `Run cap` (`{maxFetchedPerRun} fetch / {maxJobsScoredPerRun} score`), paired with an `Edit settings` link to `/settings`. When `GET /api/preferences` fails, render an inline `role="alert"` danger-tint banner with the error message, a `Retry` button that refetches preferences, and an `Edit settings` link to `/settings`.
 - **Polling:** Poll `GET /api/ingest/runs` every `2s` while any run has `status === 'running'`. Stop polling once all runs reach a terminal status (`completed`, `partial`, `failed`) and invalidate `['jobs']`, `['summary']`, and `['runs']`.
 - **Run history table:** Render counts (`fetched`, `droppedExcluded`, `deduped`, `inserted`, `scored`, `failedScoring`, `deferredBacklog`), LLM call and token totals (`llmInputTokens`, `llmOutputTokens`), trigger, status badge, timestamps, and plain-text redacted error excerpts. Use `tabular-nums` on all numeric cells and dates.
