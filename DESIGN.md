@@ -1,77 +1,6 @@
 ---
 name: Shortlist
 description: Calm, legible, desktop-first workspace for daily job-search triage and application tracking.
-colors:
-  canvas: '#f8f7f4'
-  surface: '#ffffff'
-  surface-subtle: '#f1efe9'
-  surface-muted: '#e8e5dd'
-  ink: '#18181b'
-  ink-secondary: '#52525b'
-  ink-muted: '#71717a'
-  border: '#e4e2da'
-  border-strong: '#d4d0c5'
-  accent: '#0f5c5c'
-  accent-hover: '#0b4747'
-  accent-tint: '#eef6f6'
-  positive: '#1f6f4a'
-  positive-tint: '#edf7f1'
-  warning: '#9a5b13'
-  warning-tint: '#fdf4e7'
-  danger: '#a62b2b'
-  danger-tint: '#fceeed'
-  info: '#255785'
-  info-tint: '#eef4fa'
-typography:
-  page-title:
-    fontFamily: 'system-ui, -apple-system, sans-serif'
-    fontSize: '1.25rem'
-    fontWeight: 600
-    lineHeight: 1.3
-    letterSpacing: '-0.015em'
-  section-title:
-    fontFamily: 'system-ui, -apple-system, sans-serif'
-    fontSize: '1rem'
-    fontWeight: 600
-    lineHeight: 1.4
-    letterSpacing: '-0.01em'
-  body:
-    fontFamily: 'system-ui, -apple-system, sans-serif'
-    fontSize: '0.875rem'
-    fontWeight: 400
-    lineHeight: 1.55
-  dense:
-    fontFamily: 'system-ui, -apple-system, sans-serif'
-    fontSize: '0.8125rem'
-    fontWeight: 400
-    lineHeight: 1.45
-  label:
-    fontFamily: 'system-ui, -apple-system, sans-serif'
-    fontSize: '0.75rem'
-    fontWeight: 500
-    lineHeight: 1.35
-  mono:
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace'
-rounded:
-  sm: '4px'
-  md: '6px'
-  lg: '8px'
-components:
-  button-primary:
-    backgroundColor: '{colors.accent}'
-    textColor: '{colors.surface}'
-    rounded: '{rounded.md}'
-    padding: '6px 12px'
-  button-primary-hover:
-    backgroundColor: '{colors.accent-hover}'
-  button-secondary:
-    backgroundColor: '{colors.surface}'
-    textColor: '{colors.ink}'
-    rounded: '{rounded.md}'
-    padding: '6px 12px'
-  badge:
-    rounded: '{rounded.sm}'
-    padding: '2px 6px'
 ---
 
 # Design System: Shortlist
@@ -134,6 +63,7 @@ Canonical Tailwind CSS v4 `@theme` tokens (colors, typography, radii, and elevat
 - **Flat by default:** Cards, list containers, tables, and the sidebar sit flush on `1px solid var(--color-border)` with no drop shadows.
 - **Overlaid layers only:** `--shadow-drawer` applies to the slide-over detail drawer; `--shadow-popover` applies to dropdowns, tooltips, and confirmation dialogs.
 - **Focus rings:** `2px` outline in `--color-accent` with `2px` offset for keyboard navigation (`-2px` inset offset inside flush edge-to-edge divided strips to avoid overlapping adjacent cells or card borders).
+- **Modal & drawer focus:** Drawers and modals share `useDialogFocus` ([`apps/web/src/components/ui/useDialogFocus.ts`](apps/web/src/components/ui/useDialogFocus.ts)) to trap `Tab` focus, restore focus to the prior trigger on close (skipping restoration when another modal dialog mounts in the same commit), mark background siblings `inert`, and dismiss on `Escape` when not busy.
 
 ## Shapes
 
@@ -147,7 +77,7 @@ Canonical Tailwind CSS v4 `@theme` tokens (colors, typography, radii, and elevat
 - **Compact Summary Strip:** Single horizontal bar (`40px`–`48px` height) on `--color-surface` with `1px` border and `8px` radius. Displays 3–4 inline label-value pairs separated by subtle vertical hairlines instead of oversized KPI cards.
 - **Filter Toolbar:** Single-row flex/wrap bar (`12px` gap) housing search input, compact dropdown filters, and a right-aligned clear/reset link when filters are active. Controls share a `32px` height.
 - **Dense List Rows:** `48px`–`56px` row height on `--color-surface` separated by `1px` bottom borders. Left side carries role title (`500` weight) + company/location metadata (`--color-ink-secondary`); right side carries score/status badges, follow-up date (`tabular-nums`), and quick-action icon buttons revealed or emphasized on hover/focus. Selected row uses `--color-accent-tint` with a `2px` left accent bar.
-- **Slide-Over Detail Drawer:** Right-anchored panel (`560px` wide at `>= 640px` (`sm:`), full-width on narrow mobile) with `--shadow-drawer` and `1px` left border. Sticky header holds title, company, safe outbound link, and read-only status badge; scrollable body places interactive status controls (`Save`/`Apply`/`Dismiss`, status selector), follow-up date, resume selector, and the mutable notes scratchpad (`120px` minimum height) in the top `Application` section, followed by untrusted job descriptions and AI reasoning as plain text (`whitespace-pre-wrap`, `68ch` max width) and warning signs in a `--color-warning-tint` callout.
+- **Slide-Over Detail Drawer:** Right-anchored panel (`560px` wide at `>= 640px` (`sm:`), full-width on narrow mobile) with `--shadow-drawer` and `1px` left border. Sticky header holds title, company, safe outbound link, and read-only status badge; scrollable body places the `Application` section first (interactive status controls `Save`/`Apply`/`Dismiss` and status selector, follow-up date, resume selector, and mutable notes scratchpad with `120px` minimum height), followed by `Match evaluation` (warning signs in a `--color-warning-tint` callout, then reasoning as plain text), `Job description` (untrusted plain text), and an optional `Activity` timeline when events exist. Both reasoning and job descriptions render with `whitespace-pre-wrap` and `68ch` max width.
 - **Data Tables:** Wrapped in a `1px` bordered `--color-surface` container (`8px` radius). Header row uses `12px` uppercase or medium-weight `--color-ink-secondary` labels on `--color-surface-subtle`. Text is left-aligned, `tabular-nums` numeric columns are right-aligned (secondary timestamps inside primary label cells stay left-aligned with `tabular-nums`), and rows do not use zebra striping.
 - **Form Sections:** Stacked `--color-surface` cards (`20px`–`24px` padding, `1px` border, `8px` radius) with a `16px` section title, optional 1-line helper description, and `16px` vertical gap between fields. Labels sit above inputs (`12px` medium weight), and inline validation errors appear directly below in `--color-danger`.
 - **Status & Score Badges:** Compact `4px`-radius pills (`12px` medium/mono) pairing semantic text with its matching `-tint` background (e.g., `--color-positive` on `--color-positive-tint`). Routine list badges do not use bright saturated fills with white text.
