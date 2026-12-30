@@ -282,5 +282,25 @@ describe('applications module integration', () => {
       .send({ followUpDate: '05-01-2027' });
     expect(badDate.status).toBe(400);
     expect(badDate.body.error.code).toBe('VALIDATION_ERROR');
+
+    const { jobId } = await upsertDiscoveredJob(pool, {
+      source: 'freehire',
+      externalId: 'calendar-date-job',
+      title: 'Calendar Date Role',
+      company: 'Acme',
+      jdText: 'JD',
+    });
+
+    for (const invalidDate of ['2026-02-31', '2026-02-29']) {
+      const res = await req.patch(`/api/applications/${jobId}`).send({ followUpDate: invalidDate });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    }
+
+    const leapDay = await req
+      .patch(`/api/applications/${jobId}`)
+      .send({ followUpDate: '2024-02-29' });
+    expect(leapDay.status).toBe(200);
+    expect(leapDay.body.followUpDate).toBe('2024-02-29');
   });
 });

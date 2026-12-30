@@ -76,18 +76,33 @@ describe('core/http and core/logger', () => {
     expect(valid.body).toEqual({ ok: true });
   });
 
-  it('maps PostgreSQL 22P02 errors to 400 and redacts secrets', async () => {
+  it('maps PostgreSQL 22P02/22007/22008 errors to 400, leaves 23514 as 500, and redacts secrets', async () => {
     const app = express();
     app.get('/bad-id', () => {
-      const error = Object.assign(new Error('invalid input syntax for type uuid'), {
-        code: '22P02',
-      });
-      throw error;
+      throw Object.assign(new Error('invalid input syntax for type uuid'), { code: '22P02' });
+    });
+    app.get('/bad-date-syntax', () => {
+      throw Object.assign(new Error('invalid input syntax for type date'), { code: '22007' });
+    });
+    app.get('/bad-date-range', () => {
+      throw Object.assign(new Error('date/time field value out of range'), { code: '22008' });
+    });
+    app.get('/check-violation', () => {
+      throw Object.assign(new Error('violates check constraint'), { code: '23514' });
     });
     app.use(createErrorHandler(createLogger(['super-secret-key'])));
 
-    const res = await request(app).get('/bad-id').expect(400);
-    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    const badId = await request(app).get('/bad-id').expect(400);
+    expect(badId.body.error.code).toBe('VALIDATION_ERROR');
+
+    const badDateSyntax = await request(app).get('/bad-date-syntax').expect(400);
+    expect(badDateSyntax.body.error.code).toBe('VALIDATION_ERROR');
+
+    const badDateRange = await request(app).get('/bad-date-range').expect(400);
+    expect(badDateRange.body.error.code).toBe('VALIDATION_ERROR');
+
+    const checkViolation = await request(app).get('/check-violation').expect(500);
+    expect(checkViolation.body.error.code).toBe('INTERNAL_ERROR');
 
     expect(
       redactSecrets('Authorization: Bearer tok123 key=super-secret-key password=abc', [

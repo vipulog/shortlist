@@ -211,9 +211,15 @@ export function createErrorHandler(logger: Logger) {
       return;
     }
 
-    if (isPgErrorWithCode(err) && err.code === '22P02') {
-      sendError(res, 400, 'VALIDATION_ERROR', 'Invalid identifier format');
-      return;
+    if (isPgErrorWithCode(err)) {
+      if (err.code === '22P02') {
+        sendError(res, 400, 'VALIDATION_ERROR', 'Invalid identifier format');
+        return;
+      }
+      if (err.code === '22007' || err.code === '22008') {
+        sendError(res, 400, 'VALIDATION_ERROR', 'Invalid date or timestamp format');
+        return;
+      }
     }
 
     const requestId =
