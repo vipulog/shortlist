@@ -98,7 +98,14 @@ describe('contracts invariants', () => {
         chosenResumeId: null,
       }).success,
     ).toBe(true);
+    expect(patchApplicationSchema.safeParse({ followUpDate: '2024-02-29' }).success).toBe(true);
+    expect(patchApplicationSchema.safeParse({ followUpDate: '2000-02-29' }).success).toBe(true);
     expect(patchApplicationSchema.safeParse({ followUpDate: '05-01-2027' }).success).toBe(false);
+    expect(patchApplicationSchema.safeParse({ followUpDate: '2026-02-31' }).success).toBe(false);
+    expect(patchApplicationSchema.safeParse({ followUpDate: '2026-02-29' }).success).toBe(false);
+    expect(patchApplicationSchema.safeParse({ followUpDate: '1900-02-29' }).success).toBe(false);
+    expect(patchApplicationSchema.safeParse({ followUpDate: '2026-13-01' }).success).toBe(false);
+    expect(patchApplicationSchema.safeParse({ followUpDate: '0000-01-01' }).success).toBe(false);
 
     expect(
       updatePreferencesSchema.safeParse({
