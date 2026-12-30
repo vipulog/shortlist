@@ -2,7 +2,7 @@ import type pg from 'pg';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
-import { createLogger, loadConfig } from './core/index.js';
+import { SESSION_COOKIE_NAME, createLogger, loadConfig } from './core/index.js';
 
 function createTestConfig() {
   return loadConfig({
@@ -72,5 +72,56 @@ describe('createApp shell', () => {
       .send({});
     expect(csrf.status).toBe(403);
     expect(csrf.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('honors injected validateSession on /api/auth/me and /api/auth/logout', async () => {
+    const queries: string[] = [];
+    const stubPool = {
+      query: async (sql: string) => {
+        queries.push(sql);
+        return { rows: [], rowCount: 0 };
+      },
+    } as unknown as pg.Pool;
+
+    const app = createApp({
+      config: createTestConfig(),
+      pool: stubPool,
+      logger: createLogger(),
+      validateSession: async (token) =>
+        token === 'valid-injected-token' ? { userId: 1, email: 'injected@example.com' } : null,
+    });
+
+    const deniedMe = await request(app)
+      .get('/api/auth/me')
+      .set('Cookie', `${SESSION_COOKIE_NAME}=invalid-token`);
+    expect(deniedMe.status).toBe(401);
+    expect(deniedMe.body.error.code).toBe('UNAUTHORIZED');
+
+    const deniedLogout = await request(app)
+      .post('/api/auth/logout')
+      .set('Origin', 'http://localhost:5173')
+      .set('Cookie', `${SESSION_COOKIE_NAME}=invalid-token`);
+    expect(deniedLogout.status).toBe(401);
+    expect(deniedLogout.body.error.code).toBe('UNAUTHORIZED');
+    expect(queries).toHaveLength(0);
+
+    const meRes = await request(app)
+      .get('/api/auth/me')
+      .set('Cookie', `${SESSION_COOKIE_NAME}=valid-injected-token`);
+    expect(meRes.status).toBe(200);
+    expect(meRes.body).toEqual({
+      userId: 1,
+      email: 'injected@example.com',
+      llmConfigured: false,
+    });
+    expect(queries).toHaveLength(0);
+
+    const logoutRes = await request(app)
+      .post('/api/auth/logout')
+      .set('Origin', 'http://localhost:5173')
+      .set('Cookie', `${SESSION_COOKIE_NAME}=valid-injected-token`);
+    expect(logoutRes.status).toBe(204);
+    expect(queries).toHaveLength(1);
+    expect(queries[0]).toContain('DELETE FROM sessions');
   });
 });

@@ -124,7 +124,13 @@ export function createAppRuntime(deps: AppDeps): AppRuntime {
   });
 
   // Public auth routes (/status, /setup, /login); router self-protects /logout and /me.
-  app.use('/api/auth', createAuthRouter(authService, { cookieSecure: deps.config.cookieSecure }));
+  app.use(
+    '/api/auth',
+    createAuthRouter(authService, {
+      cookieSecure: deps.config.cookieSecure,
+      ...(deps.validateSession ? { validateSession: deps.validateSession } : {}),
+    }),
+  );
   app.use('/api/resumes', requireAuth, createResumesRouter(resumesService));
   app.use(
     '/api/preferences',

@@ -6,11 +6,13 @@ import {
   createRequireAuth,
   getAuthUser,
   parseCookieHeader,
+  type SessionValidator,
 } from '../../core/index.js';
 import { SESSION_TTL_MS, type AuthService } from './service.js';
 
 export type AuthRouterOptions = {
   cookieSecure: boolean;
+  validateSession?: SessionValidator | undefined;
 };
 
 function setSessionCookie(res: Response, token: string, cookieSecure: boolean): void {
@@ -35,7 +37,7 @@ function clearSessionCookie(res: Response, cookieSecure: boolean): void {
 export function createAuthRouter(service: AuthService, options: AuthRouterOptions): Router {
   const router = Router();
   const authRateLimiter = createAuthRateLimiter();
-  const requireAuth = createRequireAuth(service.validateSession);
+  const requireAuth = createRequireAuth(options.validateSession ?? service.validateSession);
 
   router.get('/status', async (req, res) => {
     const token = parseCookieHeader(req.headers.cookie)[SESSION_COOKIE_NAME];
