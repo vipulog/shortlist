@@ -126,7 +126,7 @@ Canonical Tailwind CSS v4 `@theme` tokens (colors, typography, radii, and elevat
 ## Layout
 
 - **Desktop-first shell:** Sticky `220px` left sidebar on desktop (`>= 1024px`) beside the canvas; reflows into a wrapping top header bar (wordmark + `Sign out` above wrapped nav links) below `1024px`.
-- **Content frame:** Main workspace uses `24px` outer padding (`16px` on mobile) with a `1280px` max content width to bound table and list line widths on wide monitors.
+- **Content frame:** Main workspace uses `24px` outer padding (`16px` below `1024px`) with a `1280px` max content width to bound table and list line widths on wide monitors.
 - **Vertical rhythm:** `16px` between major blocks (summary strip → filter toolbar → list/table), `12px` inside compact toolbars, `24px` between stacked form sections.
 
 ## Elevation & Depth
