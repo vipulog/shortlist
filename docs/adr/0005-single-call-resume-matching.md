@@ -21,3 +21,4 @@ Score one job per structured LLM call against all active redacted resumes (see [
 - Settings previews the same contact-info-redacted text embedded in the LLM prompt (with closing XML tags escaped as `&lt;/`).
 - Replacing or deleting a resume triggers zero automatic LLM spend; owners re-score per job on demand.
 - Failed re-scoring on an already-scored job preserves its existing `'scored'` status.
+- Trade-offs: prompt tokens scale with active resumes and scores have no cross-job calibration; head-truncation can drop bottom-of-JD warning signs; fast-tripping halts remaining batch scoring until manual retry; and post-parse numeric bound failures waste the LLM call cost.
