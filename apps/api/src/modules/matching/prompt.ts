@@ -1,5 +1,7 @@
-import { createHash } from 'node:crypto';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
+import { computeResumeSetHash } from '../../core/index.js';
+
+export { computeResumeSetHash };
 
 export type ActiveResumeInput = {
   id: string;
@@ -37,15 +39,6 @@ export function sortActiveResumes<T extends Pick<ActiveResumeInput, 'id' | 'sha2
   return [...resumes].sort(
     (a, b) => compareCodeUnit(a.id, b.id) || compareCodeUnit(a.sha256, b.sha256),
   );
-}
-
-// Matches modules/resumes computeResumeSetHash serialization (sorted [id, sha256] tuples, no label).
-export function computeResumeSetHash(
-  resumes: ReadonlyArray<Pick<ActiveResumeInput, 'id' | 'sha256'>>,
-): string {
-  const sorted = sortActiveResumes(resumes);
-  const payload = JSON.stringify(sorted.map((resume) => [resume.id, resume.sha256]));
-  return createHash('sha256').update(payload).digest('hex');
 }
 
 export function mapResumesToAliases(resumes: readonly ActiveResumeInput[]): {

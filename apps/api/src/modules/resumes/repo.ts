@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
 import type { ResumeDto } from '@shortlist/contracts';
 import type pg from 'pg';
+export { computeResumeSetHash } from '../../core/index.js';
 
 export type DbClient = Pick<pg.Pool, 'query'> | Pick<pg.PoolClient, 'query'>;
 
@@ -55,20 +55,6 @@ export async function getActiveResumes(pool: pg.Pool): Promise<ActiveResume[]> {
     sha256: row.sha256,
     scrubbedText: row.scrubbed_text,
   }));
-}
-
-export function computeResumeSetHash(
-  resumes: ReadonlyArray<Pick<ActiveResume, 'id' | 'sha256'>>,
-): string {
-  const sorted = [...resumes].sort((a, b) => {
-    if (a.id < b.id) return -1;
-    if (a.id > b.id) return 1;
-    if (a.sha256 < b.sha256) return -1;
-    if (a.sha256 > b.sha256) return 1;
-    return 0;
-  });
-  const payload = JSON.stringify(sorted.map((entry) => [entry.id, entry.sha256]));
-  return createHash('sha256').update(payload, 'utf8').digest('hex');
 }
 
 export async function hasRunningIngestRun(db: DbClient): Promise<boolean> {

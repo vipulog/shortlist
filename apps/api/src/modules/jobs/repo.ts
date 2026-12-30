@@ -14,13 +14,9 @@ import {
   type ScoringStatus,
 } from '@shortlist/contracts';
 import type pg from 'pg';
-import { withTransaction } from '../../core/index.js';
+import { isScoreStale, withTransaction, type ScoringContext } from '../../core/index.js';
 
-export type ScoringContext = {
-  resumeSetHash: string;
-  modelId: string;
-  promptVersion: string;
-};
+export type { ScoringContext };
 
 export type UpsertJobInput = {
   source: JobSource;
@@ -280,17 +276,6 @@ function mapLatestScoreFromListRow(row: JobListDbRow): JobScoreDto | null {
     latencyMs: row.score_latency_ms ?? 0,
     createdAt: toIso(row.score_created_at),
   };
-}
-
-function computeIsStale(latestScore: JobScoreDto | null, context: ScoringContext | null): boolean {
-  if (!latestScore || !context) {
-    return false;
-  }
-  return (
-    latestScore.resumeSetHash !== context.resumeSetHash ||
-    latestScore.modelId !== context.modelId ||
-    latestScore.promptVersion !== context.promptVersion
-  );
 }
 
 function mapJobForScoring(row: JobForScoringDbRow): JobForScoring {
@@ -590,7 +575,7 @@ export async function listJobRows(
       scoringStatus: row.scoring_status,
       scoringError: row.scoring_error,
       ingestRunId: row.ingest_run_id,
-      isStale: computeIsStale(latestScore, scoringContext),
+      isStale: isScoreStale(latestScore, scoringContext),
       latestScore,
       application: mapApplicationFromRow(row),
     };
@@ -713,7 +698,7 @@ export async function getJobDetailRow(
     scoringStatus: row.scoring_status,
     scoringError: row.scoring_error,
     ingestRunId: row.ingest_run_id,
-    isStale: computeIsStale(latestScore, scoringContext),
+    isStale: isScoreStale(latestScore, scoringContext),
     latestScore,
     application: mapApplicationFromRow(row),
     scores,

@@ -7,7 +7,15 @@ import {
 } from '@shortlist/contracts';
 import pLimit from 'p-limit';
 import type pg from 'pg';
-import { AppError, type AppConfig, type Logger } from '../../core/index.js';
+import {
+  AppError,
+  isScoreStale,
+  type AppConfig,
+  type Logger,
+  type ScoringContext,
+} from '../../core/index.js';
+
+export { isScoreStale, type ScoringContext };
 import {
   CircuitBreaker,
   LlmCallError,
@@ -24,12 +32,6 @@ import {
 export const MAX_RUN_ERRORS = 50;
 export const MAX_ERROR_EXCERPT_CHARS = 400;
 export const PAUSED_CIRCUIT_OPEN = 'paused_circuit_open';
-
-export type ScoringContext = {
-  resumeSetHash: string;
-  modelId: string;
-  promptVersion: string;
-};
 
 export type JobForScoring = {
   id: string;
@@ -104,20 +106,6 @@ export type MatchingService = {
     options?: { signal?: AbortSignal },
   ): Promise<BatchScoreResult>;
 };
-
-export function isScoreStale(
-  latestScore: Pick<JobScoreDto, 'resumeSetHash' | 'modelId' | 'promptVersion'> | null,
-  activeContext: ScoringContext | null,
-): boolean {
-  if (!latestScore || !activeContext) {
-    return false;
-  }
-  return (
-    latestScore.resumeSetHash !== activeContext.resumeSetHash ||
-    latestScore.modelId !== activeContext.modelId ||
-    latestScore.promptVersion !== activeContext.promptVersion
-  );
-}
 
 function formatSafeError(logger: Logger, error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error);
