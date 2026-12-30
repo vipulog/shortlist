@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { ApiClientError, apiRequest } from '../../app/api-client.js';
+import { AuthCard } from './AuthCard.js';
 
 export function SetupPage() {
   const navigate = useNavigate();
@@ -92,85 +93,66 @@ export function SetupPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12 text-ink">
-      <section className="w-full max-w-[400px] rounded-lg border border-border bg-surface p-6">
-        <header>
-          <p className="text-label font-medium text-ink-muted">Shortlist</p>
-          <h1 className="mt-1 text-page-title font-semibold text-ink">Create owner account</h1>
-          <p className="mt-2 text-body text-ink-secondary">
-            Set up your single-owner login. Account creation locks permanently after this step.
-          </p>
-        </header>
+    <AuthCard
+      title="Create owner account"
+      subtitle="Set up your single-owner login. Account creation locks permanently after this step."
+      statusError={
+        statusQuery.isError
+          ? 'Could not check setup status. Confirm the API is running and retry.'
+          : null
+      }
+      formError={errorMessage}
+    >
+      <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+        <div>
+          <label htmlFor="setup-email" className="block text-label font-medium text-ink">
+            Email
+          </label>
+          <input
+            id="setup-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            className="mt-1.5 block h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
+          />
+          {fieldErrors['email']?.[0] ? (
+            <p className="mt-1 text-label text-danger">{fieldErrors['email'][0]}</p>
+          ) : null}
+        </div>
 
-        {statusQuery.isError ? (
-          <div
-            role="alert"
-            className="mt-4 rounded-md border border-danger bg-danger-tint px-3 py-2 text-dense text-danger whitespace-pre-wrap"
-          >
-            Could not check setup status. Confirm the API is running and retry.
-          </div>
-        ) : null}
+        <div>
+          <label htmlFor="setup-password" className="block text-label font-medium text-ink">
+            Password
+          </label>
+          <input
+            id="setup-password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            maxLength={128}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            className="mt-1.5 block h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
+          />
+          <p className="mt-1 text-label text-ink-muted">Use 8 to 128 characters.</p>
+          {fieldErrors['password']?.[0] ? (
+            <p className="mt-1 text-label text-danger">{fieldErrors['password'][0]}</p>
+          ) : null}
+        </div>
 
-        {errorMessage ? (
-          <div
-            role="alert"
-            className="mt-4 rounded-md border border-danger bg-danger-tint px-3 py-2 text-dense text-danger whitespace-pre-wrap"
-          >
-            {errorMessage}
-          </div>
-        ) : null}
-
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
-          <div>
-            <label htmlFor="setup-email" className="block text-label font-medium text-ink">
-              Email
-            </label>
-            <input
-              id="setup-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className="mt-1.5 block h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
-            />
-            {fieldErrors['email']?.[0] ? (
-              <p className="mt-1 text-label text-danger">{fieldErrors['email'][0]}</p>
-            ) : null}
-          </div>
-
-          <div>
-            <label htmlFor="setup-password" className="block text-label font-medium text-ink">
-              Password
-            </label>
-            <input
-              id="setup-password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-              maxLength={128}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className="mt-1.5 block h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
-            />
-            <p className="mt-1 text-label text-ink-muted">Use 8 to 128 characters.</p>
-            {fieldErrors['password']?.[0] ? (
-              <p className="mt-1 text-label text-danger">{fieldErrors['password'][0]}</p>
-            ) : null}
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-md bg-accent px-3 py-2 text-dense font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {submitting ? 'Creating account…' : 'Create account'}
-          </button>
-        </form>
-      </section>
-    </main>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="w-full rounded-md bg-accent px-3 py-2 text-dense font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {submitting ? 'Creating account…' : 'Create account'}
+        </button>
+      </form>
+    </AuthCard>
   );
 }

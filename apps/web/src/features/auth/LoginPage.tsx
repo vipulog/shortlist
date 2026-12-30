@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { ApiClientError, apiRequest } from '../../app/api-client.js';
+import { AuthCard } from './AuthCard.js';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -82,82 +83,63 @@ export function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12 text-ink">
-      <section className="w-full max-w-[400px] rounded-lg border border-border bg-surface p-6">
-        <header>
-          <p className="text-label font-medium text-ink-muted">Shortlist</p>
-          <h1 className="mt-1 text-page-title font-semibold text-ink">Sign in</h1>
-          <p className="mt-2 text-body text-ink-secondary">
-            Enter your owner email and password to open your workspace.
-          </p>
-        </header>
+    <AuthCard
+      title="Sign in"
+      subtitle="Enter your owner email and password to open your workspace."
+      statusError={
+        statusQuery.isError
+          ? 'Could not check sign-in status. Confirm the API is running and retry.'
+          : null
+      }
+      formError={errorMessage}
+    >
+      <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+        <div>
+          <label htmlFor="login-email" className="block text-label font-medium text-ink">
+            Email
+          </label>
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            className="mt-1.5 block h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
+          />
+          {fieldErrors['email']?.[0] ? (
+            <p className="mt-1 text-label text-danger">{fieldErrors['email'][0]}</p>
+          ) : null}
+        </div>
 
-        {statusQuery.isError ? (
-          <div
-            role="alert"
-            className="mt-4 rounded-md border border-danger bg-danger-tint px-3 py-2 text-dense text-danger whitespace-pre-wrap"
-          >
-            Could not check sign-in status. Confirm the API is running and retry.
-          </div>
-        ) : null}
+        <div>
+          <label htmlFor="login-password" className="block text-label font-medium text-ink">
+            Password
+          </label>
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            className="mt-1.5 block h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
+          />
+          {fieldErrors['password']?.[0] ? (
+            <p className="mt-1 text-label text-danger">{fieldErrors['password'][0]}</p>
+          ) : null}
+        </div>
 
-        {errorMessage ? (
-          <div
-            role="alert"
-            className="mt-4 rounded-md border border-danger bg-danger-tint px-3 py-2 text-dense text-danger whitespace-pre-wrap"
-          >
-            {errorMessage}
-          </div>
-        ) : null}
-
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
-          <div>
-            <label htmlFor="login-email" className="block text-label font-medium text-ink">
-              Email
-            </label>
-            <input
-              id="login-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className="mt-1.5 block h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
-            />
-            {fieldErrors['email']?.[0] ? (
-              <p className="mt-1 text-label text-danger">{fieldErrors['email'][0]}</p>
-            ) : null}
-          </div>
-
-          <div>
-            <label htmlFor="login-password" className="block text-label font-medium text-ink">
-              Password
-            </label>
-            <input
-              id="login-password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className="mt-1.5 block h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
-            />
-            {fieldErrors['password']?.[0] ? (
-              <p className="mt-1 text-label text-danger">{fieldErrors['password'][0]}</p>
-            ) : null}
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-md bg-accent px-3 py-2 text-dense font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {submitting ? 'Signing in…' : 'Sign in'}
-          </button>
-        </form>
-      </section>
-    </main>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="w-full rounded-md bg-accent px-3 py-2 text-dense font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {submitting ? 'Signing in…' : 'Sign in'}
+        </button>
+      </form>
+    </AuthCard>
   );
 }
