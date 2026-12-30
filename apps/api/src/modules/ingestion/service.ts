@@ -10,7 +10,10 @@ import {
 } from '@shortlist/contracts';
 import type pg from 'pg';
 import { AppError, type AppConfig, type Logger } from '../../core/index.js';
+import { isTitleExcluded as defaultIsTitleExcluded } from '../jobs/index.js';
 import type { BatchScoreResult, JobForScoring } from '../matching/index.js';
+
+export { defaultIsTitleExcluded };
 import {
   FREEHIRE_PAGE_SIZE,
   FreehireIgnoredParamsError,
@@ -134,24 +137,6 @@ function mapRunRow(row: IngestRunRow): IngestRunDto {
     startedAt: row.started_at.toISOString(),
     finishedAt: row.finished_at ? row.finished_at.toISOString() : null,
   };
-}
-
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-export function defaultIsTitleExcluded(title: string, excludedWords: readonly string[]): boolean {
-  for (const rawWord of excludedWords) {
-    const word = rawWord.trim();
-    if (!word) {
-      continue;
-    }
-    const pattern = new RegExp(`(?:^|[^A-Za-z0-9_])${escapeRegex(word)}(?:$|[^A-Za-z0-9_])`, 'i');
-    if (pattern.test(title)) {
-      return true;
-    }
-  }
-  return false;
 }
 
 function isPgUniqueViolation(error: unknown): boolean {
