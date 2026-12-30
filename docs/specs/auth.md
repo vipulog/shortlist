@@ -17,5 +17,5 @@ Protect the single-owner Shortlist workspace with one-time setup, password login
   - `POST /logout` (protected): deletes session row, clears cookie, returns `204` (`403` on CSRF rejection).
   - `GET /me` (protected): returns `200` `{ userId, email, llmConfigured }`.
 - **Frontend (`/setup`, `/login`):**
-  - `/setup` redirects to `/login` once `setupComplete` is true; `/login` redirects to `/setup` when `!setupComplete`. Both `/login` and `/setup` redirect to `/matches` when `authenticated`.
+  - `/setup` redirects to `/login` once `setupComplete` is true; `/login` redirects to `/setup` when `!setupComplete`. Both `/login` and `/setup` redirect to `/matches` when `authenticated`. Protected routes redirect to `/setup` when `!setupComplete` and to `/login` when `!authenticated`.
   - Both forms show inline validation errors, handle `429`/`409`/`401` envelopes cleanly, and never trigger `401 -> /login` redirect loops on `/api/auth/me`, `/api/auth/status`, or `/api/auth/login`.
