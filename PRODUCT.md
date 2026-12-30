@@ -26,13 +26,13 @@ Shortlist replaces fragmented spreadsheets, static HTML trackers, and scattered 
 
 ## Operating Context
 
-- Desktop-first, responsive web workspace built for long daily job-search sessions with visible focus states and `Escape` dismissal for drawers and modals (neither a cluttered spreadsheet nor a marketing landing page).
+- Desktop-first, responsive web workspace built for long daily job-search sessions with visible focus states and modal/drawer accessibility (focus trapping, restoration, background `inert`, and `Escape` dismissal) — neither a cluttered spreadsheet nor a marketing landing page.
 - Daily workflow: reviewing discovery runs alongside manually pasted job descriptions, comparing each role against uploaded PDF resumes, checking for warning signs, and triaging roles through Saved, Pipeline, and Archive with follow-up dates.
 - Self-hosted setup: one-time owner account creation and direct configuration in Settings rather than a guided onboarding wizard.
 
 ## Capabilities and Constraints
 
-- **Untrusted content & link safety:** Job descriptions and AI outputs must render as plain text (never untrusted Markdown or raw HTML), and outbound links must be restricted to safe web URLs.
+- **Untrusted content & link safety:** Job descriptions and LLM outputs must render as plain text (never untrusted Markdown or raw HTML), and outbound links must be restricted to safe web URLs.
 - **Application notes:** One mutable scratchpad per application rather than an append-only note feed.
 
 ## Brand Commitments
@@ -42,7 +42,7 @@ Shortlist replaces fragmented spreadsheets, static HTML trackers, and scattered 
 ## Product Principles
 
 1. **Single-owner privacy and local control:** Keep all data self-hosted with zero telemetry and no public signup.
-2. **Transparent AI evaluation:** Show what text is sent, why a resume was chosen, and which warning signs were found.
+2. **Transparent LLM evaluation:** Show what text is sent, why a resume was chosen, and which warning signs were found.
 3. **No silent drops or hidden thresholds:** Store every fetched non-excluded posting, surface explicit run caps, counts, and errors honestly (fetch/scoring caps and deferred backlog), and suppress dismissed roles on repeat runs.
-4. **Calm session durability:** Support long daily workflows with one unified status pipeline, visible focus states and `Escape` dismissal for drawers and modals, and clear follow-up visibility.
-5. **Safe untrusted-content boundaries:** Treat external job descriptions and AI outputs as untrusted plain text.
+4. **Calm session durability:** Support long daily workflows with one unified status pipeline, visible focus states and accessible drawers/modals (focus trap/restore, background `inert`, and `Escape` dismissal), and clear follow-up visibility.
+5. **Safe untrusted-content boundaries:** Treat external job descriptions and LLM outputs as untrusted plain text.
