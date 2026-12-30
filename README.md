@@ -57,7 +57,7 @@ All workspace commands live in `package.json`:
 - `pnpm typecheck` — builds contracts and runs `tsc --noEmit` across all packages and `tests/e2e/tsconfig.json`
 - `pnpm test:unit` — runs unit tests in contracts, api, and web
 - `pnpm test:integration` — runs API integration tests against `TEST_DATABASE_URL` (must end with `_test`; export it in your shell because `.env` is not loaded automatically)
-- `pnpm test:e2e` — runs offline Playwright smoke tests (requires `TEST_DATABASE_URL` ending with `_test` exported in your shell since `.env` is not loaded automatically, a prior `pnpm build`, and Playwright Chromium via `pnpm exec playwright install chromium`)
+- `pnpm test:e2e` — runs offline Playwright smoke tests (requires `TEST_DATABASE_URL` ending with `_test` exported in your shell since `.env` is not loaded automatically, a prior `pnpm build`, Playwright Chromium via `pnpm exec playwright install chromium`, and free ports `3100` (`E2E_API_PORT`/`API_PORT`), `4173`, and `4199`)
 - `pnpm check` — runs build, format check, lint, typecheck, unit, and integration tests
 
 ## Backups & Operations
