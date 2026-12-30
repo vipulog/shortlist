@@ -29,7 +29,7 @@ Concise engineering rules for coding agents working in Shortlist.
     - `core/` must never import `modules/`.
     - Read runtime `process.env` only in `apps/api/src/core/config.ts` (exceptions live in `eslint.config.js`).
     - Import other API modules only through their public `index.ts` and keep the DAG acyclic (`auth` standalone; `resumes`, `preferences`, `jobs`, `applications` never import `matching` or `ingestion`; `matching` never imports `ingestion` — enforced in `eslint.config.js`; register any new API module there).
-  - `apps/web`: React + Vite + Tailwind CSS. Must not import server-only packages or `apps/api`.
+  - `apps/web`: React + Vite + Tailwind CSS. Must not import server-only packages or `apps/api`. In dev, `apps/web/vite.config.ts` sets `server.fs.allow: ['../..']` so Vite can resolve files up to the monorepo root.
 - Build `@shortlist/contracts` before running package-level lint, typecheck, or tests (root scripts already handle this).
 
 ## Security & Secrets
