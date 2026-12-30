@@ -410,7 +410,7 @@ export function RunsPage() {
                     >
                       <td colSpan={10} className="px-4 py-2.5">
                         <div
-                          className={`text-label font-medium ${
+                          className={`text-label font-medium tabular-nums ${
                             run.status === 'failed' ? 'text-danger' : 'text-warning'
                           }`}
                         >
