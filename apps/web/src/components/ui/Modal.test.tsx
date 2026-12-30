@@ -164,4 +164,82 @@ describe('Modal', () => {
     expect(innerClose).toHaveBeenCalledTimes(1);
     expect(outerClose).not.toHaveBeenCalled();
   });
+
+  it('restores focus across nested modals, toggles background inert without clobbering existing inert, and skips CSS-hidden controls', async () => {
+    const user = userEvent.setup();
+
+    function NestedHarness() {
+      const [outerOpen, setOuterOpen] = useState(false);
+      const [innerOpen, setInnerOpen] = useState(false);
+
+      return (
+        <div>
+          <button type="button" onClick={() => setOuterOpen(true)}>
+            Open outer
+          </button>
+          <div data-testid="already-inert" inert>
+            <button type="button">Always inert</button>
+          </div>
+          <Modal isOpen={outerOpen} labelledBy="nested-outer" onClose={() => setOuterOpen(false)}>
+            <h2 id="nested-outer">Outer</h2>
+            <div style={{ display: 'none' }}>
+              <button type="button">Hidden display</button>
+            </div>
+            <div style={{ visibility: 'hidden' }}>
+              <button type="button">Hidden visibility</button>
+              <button type="button" style={{ visibility: 'visible' }}>
+                Visible override
+              </button>
+            </div>
+            <button type="button" onClick={() => setInnerOpen(true)}>
+              Open inner
+            </button>
+          </Modal>
+          <Modal isOpen={innerOpen} labelledBy="nested-inner" onClose={() => setInnerOpen(false)}>
+            <h2 id="nested-inner">Inner</h2>
+            <button type="button">Inner action</button>
+          </Modal>
+        </div>
+      );
+    }
+
+    render(<NestedHarness />);
+    const openOuter = screen.getByRole('button', { name: 'Open outer' });
+    const alreadyInert = screen.getByTestId('already-inert');
+    expect(openOuter).not.toHaveAttribute('inert');
+    expect(alreadyInert).toHaveAttribute('inert');
+
+    await user.click(openOuter);
+    const outerDialog = screen.getByRole('dialog', { name: 'Outer' });
+    expect(openOuter).toHaveAttribute('inert');
+    expect(alreadyInert).toHaveAttribute('inert');
+    expect(outerDialog.parentElement).not.toHaveAttribute('inert');
+
+    // display: none and visibility: hidden are skipped; visibility: visible override stays focusable.
+    const visibleOverride = screen.getByRole('button', { name: 'Visible override' });
+    const openInner = screen.getByRole('button', { name: 'Open inner' });
+    expect(visibleOverride).toHaveFocus();
+    await user.tab();
+    expect(openInner).toHaveFocus();
+    await user.tab();
+    expect(visibleOverride).toHaveFocus();
+
+    await user.click(openInner);
+    expect(screen.getByRole('button', { name: 'Inner action' })).toHaveFocus();
+    expect(outerDialog.parentElement).toHaveAttribute('inert');
+    expect(openOuter).toHaveAttribute('inert');
+    expect(alreadyInert).toHaveAttribute('inert');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Inner' })).not.toBeInTheDocument();
+    expect(outerDialog.parentElement).not.toHaveAttribute('inert');
+    expect(openOuter).toHaveAttribute('inert');
+    expect(openInner).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Outer' })).not.toBeInTheDocument();
+    expect(openOuter).not.toHaveAttribute('inert');
+    expect(alreadyInert).toHaveAttribute('inert');
+    expect(openOuter).toHaveFocus();
+  });
 });

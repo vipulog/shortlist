@@ -144,8 +144,11 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
     (job.scoringStatus === 'pending' || job.scoringStatus === 'failed');
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end">
-      <div className="fixed inset-0 bg-ink/25" aria-hidden="true" onClick={onClose} />
+    <div
+      role="presentation"
+      className="fixed inset-0 z-40 flex justify-end bg-ink/25"
+      onClick={onClose}
+    >
       <aside
         ref={drawerRef}
         role="dialog"
@@ -153,6 +156,7 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
         aria-label={job ? `${job.title} details` : 'Job details'}
         tabIndex={-1}
         className="relative z-10 flex h-full w-full flex-col border-l border-border bg-surface shadow-drawer sm:w-[560px]"
+        onClick={(event) => event.stopPropagation()}
       >
         <header className="sticky top-0 z-10 border-b border-border bg-surface px-5 py-4">
           <div className="flex items-start justify-between gap-3">

@@ -10,13 +10,80 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
+type DialogEntry = {
+  element: HTMLElement;
+  previousActive: HTMLElement | null;
+};
+
+const openDialogStack: DialogEntry[] = [];
+const appliedInert = new Set<HTMLElement>();
+
+function syncBackgroundInert(): void {
+  const nextInert = new Set<HTMLElement>();
+  const top = openDialogStack[openDialogStack.length - 1];
+  if (top && top.element.isConnected) {
+    let current: HTMLElement | null = top.element;
+    while (current && current !== document.body) {
+      const parent: HTMLElement | null = current.parentElement;
+      if (!parent) {
+        break;
+      }
+      for (const child of parent.children) {
+        if (
+          child instanceof HTMLElement &&
+          child !== current &&
+          child.tagName !== 'SCRIPT' &&
+          child.tagName !== 'STYLE'
+        ) {
+          nextInert.add(child);
+        }
+      }
+      current = parent;
+    }
+  }
+
+  for (const element of appliedInert) {
+    if (!nextInert.has(element)) {
+      element.removeAttribute('inert');
+      appliedInert.delete(element);
+    }
+  }
+  for (const element of nextInert) {
+    if (!appliedInert.has(element) && !element.hasAttribute('inert')) {
+      element.setAttribute('inert', '');
+      appliedInert.add(element);
+    }
+  }
+}
+
+function isElementVisible(element: HTMLElement, boundary: HTMLElement): boolean {
+  const style = window.getComputedStyle(element);
+  if (style.visibility === 'hidden' || style.visibility === 'collapse') {
+    return false;
+  }
+  let current: HTMLElement | null = element;
+  while (current) {
+    const currentDisplay =
+      current === element ? style.display : window.getComputedStyle(current).display;
+    if (currentDisplay === 'none') {
+      return false;
+    }
+    if (current === boundary) {
+      break;
+    }
+    current = current.parentElement;
+  }
+  return true;
+}
+
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
     (element) =>
       element.tabIndex >= 0 &&
       !element.hasAttribute('disabled') &&
       !element.matches(':disabled') &&
-      element.closest('[hidden], [inert]') === null,
+      element.closest('[hidden], [inert]') === null &&
+      isElementVisible(element, container),
   );
 }
 
@@ -42,6 +109,11 @@ export function useDialogFocus({
     const previousActive =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const dialog = dialogRef.current;
+    const entry: DialogEntry | null = dialog ? { element: dialog, previousActive } : null;
+    if (entry) {
+      openDialogStack.push(entry);
+      syncBackgroundInert();
+    }
     const explicitTarget = initialFocusRef?.current;
     if (explicitTarget) {
       explicitTarget.focus();
@@ -51,7 +123,38 @@ export function useDialogFocus({
     }
 
     return () => {
-      // Skip restoring behind a newly opened or still-mounted modal/drawer dialog.
+      let wasTop = true;
+      if (entry) {
+        const index = openDialogStack.indexOf(entry);
+        wasTop = index === openDialogStack.length - 1;
+        if (index !== -1) {
+          openDialogStack.splice(index, 1);
+        }
+        syncBackgroundInert();
+      }
+      if (!wasTop) {
+        return;
+      }
+
+      const nextTop = openDialogStack[openDialogStack.length - 1];
+      if (nextTop) {
+        if (!nextTop.element.isConnected) {
+          return;
+        }
+        if (
+          previousActive &&
+          previousActive.isConnected &&
+          nextTop.element.contains(previousActive)
+        ) {
+          previousActive.focus();
+        } else {
+          const focusables = getFocusableElements(nextTop.element);
+          (focusables[0] ?? nextTop.element).focus();
+        }
+        return;
+      }
+
+      // Skip restoring behind a dialog already mounted in the same commit (e.g. Modal -> Drawer).
       if (
         document.querySelector('[role="dialog"][aria-modal="true"]') === null &&
         previousActive &&
@@ -74,8 +177,8 @@ export function useDialogFocus({
       if (!dialog) {
         return;
       }
-      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
-      if (dialogs.length > 0 && dialogs[dialogs.length - 1] !== dialog) {
+      const top = openDialogStack[openDialogStack.length - 1];
+      if (top && top.element !== dialog) {
         return;
       }
       if (event.key === 'Escape' && !busy) {
