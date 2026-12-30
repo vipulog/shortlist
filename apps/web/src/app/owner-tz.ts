@@ -1,9 +1,16 @@
 import type { AuthMe } from '@shortlist/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { apiRequest } from './api-client.js';
+import { ApiClientError, apiRequest } from './api-client.js';
 
 export const AUTH_ME_QUERY_KEY = ['auth', 'me'] as const;
 export const AUTH_ME_STALE_TIME_MS = 5 * 60 * 1000;
+
+export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
+  if (error instanceof ApiClientError && (error.status === 401 || error.status === 403)) {
+    return false;
+  }
+  return failureCount < 1;
+}
 
 export function useOwnerTz(): string | undefined {
   const meQuery = useQuery({
@@ -12,7 +19,11 @@ export function useOwnerTz(): string | undefined {
     staleTime: AUTH_ME_STALE_TIME_MS,
   });
   const tz = meQuery.data?.ownerTz;
-  return typeof tz === 'string' && tz.trim().length > 0 ? tz : undefined;
+  if (typeof tz !== 'string') {
+    return undefined;
+  }
+  const trimmed = tz.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 function createDateFormatter(
