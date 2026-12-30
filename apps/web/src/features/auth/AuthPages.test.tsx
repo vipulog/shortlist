@@ -106,4 +106,64 @@ describe('auth pages', () => {
 
     expect(await screen.findByText('Matches Workspace')).toBeInTheDocument();
   });
+
+  it('renders retry button on /login when auth status fails and refetches on click', async () => {
+    const user = userEvent.setup();
+    let statusCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        statusCalls += 1;
+        if (statusCalls === 1) {
+          return new Response(
+            JSON.stringify({
+              error: { code: 'INTERNAL_ERROR', message: 'Server unavailable' },
+            }),
+            { status: 503, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(JSON.stringify({ setupComplete: true, authenticated: false }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }),
+    );
+
+    renderAuthRoute('/login');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not check sign-in status.');
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(statusCalls).toBe(2);
+  });
+
+  it('renders retry button on /setup when auth status fails and refetches on click', async () => {
+    const user = userEvent.setup();
+    let statusCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        statusCalls += 1;
+        if (statusCalls === 1) {
+          return new Response(
+            JSON.stringify({
+              error: { code: 'INTERNAL_ERROR', message: 'Server unavailable' },
+            }),
+            { status: 503, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(JSON.stringify({ setupComplete: false, authenticated: false }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }),
+    );
+
+    renderAuthRoute('/setup');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not check setup status.');
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(statusCalls).toBe(2);
+  });
 });

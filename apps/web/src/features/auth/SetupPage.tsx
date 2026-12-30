@@ -101,6 +101,7 @@ export function SetupPage() {
           ? 'Could not check setup status. Confirm the API is running and retry.'
           : null
       }
+      onRetryStatus={() => void statusQuery.refetch()}
       formError={errorMessage}
     >
       <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
