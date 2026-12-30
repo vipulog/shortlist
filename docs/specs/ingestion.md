@@ -16,7 +16,7 @@ Discovery runs against `freehire`'s `/api/v1/agent/jobs/search` endpoint, single
   - `POST /api/ingest/runs` (`trigger = 'manual'`): filters out blank phrases (if the resulting list is `[]`, skips fetching with `fetchCapped: false` and no error while still draining `'pending'`), fetches phrases, upserts non-excluded jobs, and drains only `'pending'` jobs newest-first up to `MAX_JOBS_SCORED_PER_RUN`.
   - `POST /api/ingest/runs/retry-failed` (`trigger = 'retry_failed'`): skips fetching and drains both `'pending'` and `'failed'` jobs newest-first up to `MAX_JOBS_SCORED_PER_RUN`.
 - **Preferences dependency:** `IngestionServiceDeps.getPreferences` returns `Omit<PreferencesDto, 'runLimits'>`.
-- **Lifecycle & recovery:** Wrap detached execution in `try/catch/finally` guaranteeing a terminal status (`completed`, `partial`, or `failed`) and respecting an `AbortController` shutdown signal.
+- **Lifecycle & recovery:** Wrap detached execution in `try/catch/finally` attempting to persist a terminal status (`completed`, `partial`, or `failed`; logging finalization errors, leaving the row `'running'` until boot sweep) and respecting an `AbortController` shutdown signal.
   - `completed`: no errors, no fatal/shutdown abort, and `failedScoring === 0` (hitting `MAX_FETCHED_PER_RUN` stays `completed`).
   - `partial`: at least one fetch, insert, or score succeeded alongside errors or `failedScoring > 0`.
   - `failed`: fatal guard, network, or breaker abort before any work succeeded.
