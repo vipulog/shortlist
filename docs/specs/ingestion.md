@@ -20,7 +20,7 @@ Discovery runs against `freehire`'s `/api/v1/agent/jobs/search` endpoint, single
   - `completed`: no errors, no fatal/shutdown abort, and `failedScoring === 0` (hitting `MAX_FETCHED_PER_RUN` stays `completed`).
   - `partial`: at least one fetch, insert, or score succeeded alongside errors or `failedScoring > 0`.
   - `failed`: fatal guard, network, or breaker abort before any work succeeded.
-- **Boot sweep:** Export `sweepInterruptedRuns(pool)` marking only `ingest_runs` rows with `status = 'running'` as `'failed'` with `'interrupted_by_restart'`; never modify `'pending'` jobs.
+- **Boot sweep:** Export `sweepInterruptedRuns(pool)` updating only `ingest_runs` rows with `status = 'running'` to `status = 'failed'`, `finished_at = now()`, appending `'interrupted_by_restart'` to `errors_json` (preserving prior errors, bypassing the 50-entry cap); never modify `'pending'` jobs.
 - **Audit fields:** Return `id`, `trigger`, `status`, `phrases`, `counts` (`fetched`, `droppedExcluded`, `deduped`, `inserted`, `scored`, `failedScoring`, `deferredBacklog`), persisted `fetchCapped` (`true` when a `manual` run hits `MAX_FETCHED_PER_RUN`), `providerRequests`, `llmCalls`, `llmInputTokens`, `llmOutputTokens`, secret-redacted `errors`, `startedAt`, and `finishedAt`. Cap stored error entries at `50`, each truncated to 400 chars after redaction; when additional errors are dropped (including overflow reported by scoring), append a single 51st sentinel entry (`... (N additional errors truncated)`) without double-appending between progress persistence and finalization.
 
 ## API Contract
