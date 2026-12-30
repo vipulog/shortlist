@@ -209,6 +209,32 @@ export function RunsPage() {
             Edit settings
           </Link>
         </div>
+      ) : preferencesQuery.isError ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger bg-danger-tint px-4 py-3 text-dense text-danger"
+        >
+          <p className="whitespace-pre-wrap">
+            {preferencesQuery.error instanceof Error
+              ? preferencesQuery.error.message
+              : 'Could not load search preferences.'}
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => void preferencesQuery.refetch()}
+              className="inline-flex h-8 items-center rounded-md border border-danger/40 bg-surface px-3 text-dense font-medium text-danger hover:bg-danger-tint"
+            >
+              Retry
+            </button>
+            <Link
+              to="/settings"
+              className="whitespace-nowrap text-dense font-medium text-accent transition-colors hover:text-accent-hover hover:underline"
+            >
+              Edit settings
+            </Link>
+          </div>
+        </div>
       ) : null}
 
       {hasRunning ? (

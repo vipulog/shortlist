@@ -400,4 +400,38 @@ describe('RunsPage', () => {
 
     expect(await screen.findAllByText('Fetch cap reached')).toHaveLength(1);
   });
+
+  it('shows inline error alert with retry and Edit settings link when loading preferences fails', async () => {
+    const user = userEvent.setup();
+    let prefsCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === '/api/preferences') {
+          prefsCalls += 1;
+          if (prefsCalls === 1) {
+            return jsonResponse(
+              { error: { code: 'INTERNAL_ERROR', message: 'Preferences unavailable' } },
+              500,
+            );
+          }
+          return jsonResponse(DEFAULT_PREFS);
+        }
+        return jsonResponse([makeRun()]);
+      }),
+    );
+
+    renderWithQueryClient();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Preferences unavailable');
+    expect(screen.getByRole('link', { name: 'Edit settings' })).toHaveAttribute(
+      'href',
+      '/settings',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Phrases')).toBeInTheDocument();
+    expect(prefsCalls).toBe(2);
+  });
 });
