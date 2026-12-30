@@ -123,7 +123,7 @@ export function RunsPage() {
   const isBusy = hasRunning || manualRunMutation.isPending || retryFailedMutation.isPending;
 
   return (
-    <section className="mx-auto max-w-[1280px] space-y-4">
+    <section className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-page-title font-semibold text-ink">Runs</h1>
