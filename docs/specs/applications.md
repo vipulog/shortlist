@@ -9,7 +9,7 @@ User-owned application workflow transitions (`PATCH /api/applications/:jobId`), 
 - **Validation:** Reject invalid `PATCH /api/applications/:jobId` request bodies (with `fieldErrors`), malformed JSON, and invalid UUID `:jobId` values (PG `22P02` mapped by the central error handler) with `400 VALIDATION_ERROR`.
 - **Unrestricted transitions (last-write-wins):** Any status in `APPLICATION_STATUSES` can transition to any other status without optimistic locking.
 - **Transactional update:** Lock the `applications` row with `SELECT ... FOR UPDATE`; return `404 NOT_FOUND` if missing.
-- **`applied_at`:** Set once via `COALESCE(applied_at, now())` when entering any status in `APPLIED_STATUSES`. Reopening to `new` or `saved` preserves the existing `applied_at`.
+- **`applied_at`:** Set once via `COALESCE(applied_at, now())` when entering any status in `APPLIED_STATUSES` (which excludes `'new'`, `'saved'`, and `'dismissed'`). Entering `'dismissed'` never sets `applied_at`; returning to `'new'`, `'saved'`, or `'dismissed'` preserves any existing `applied_at`.
 - **`closed_at` and Archive `follow_up_date`:**
   - Entering `Archive` sets `closed_at = now()` and clears `follow_up_date` to `NULL`, even when `followUpDate` is supplied in the same `PATCH`.
   - Moving within `Archive` (`Archive -> Archive`) preserves `closed_at` and keeps `follow_up_date = NULL`.
