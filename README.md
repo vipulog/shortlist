@@ -68,7 +68,7 @@ All workspace commands live in `package.json`:
 
   ```bash
   # Ensure DATABASE_URL is exported in your shell (for example, from .env).
-  read -r -s -p "New password: " NEW_PASSWORD && echo
+  read -r -s -p "New password (1–128 chars to match /login): " NEW_PASSWORD && echo
   NEW_HASH=$(printf '%s' "$NEW_PASSWORD" | pnpm --filter @shortlist/api exec node --input-type=module -e "import { readFileSync } from 'node:fs'; import { hash } from '@node-rs/argon2'; process.stdout.write(await hash(readFileSync(0, 'utf8')));")
   unset NEW_PASSWORD
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v hash="$NEW_HASH" <<'SQL'
