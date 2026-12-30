@@ -14,8 +14,6 @@ import {
   type Logger,
   type ScoringContext,
 } from '../../core/index.js';
-
-export { isScoreStale, type ScoringContext };
 import {
   CircuitBreaker,
   LlmCallError,
@@ -28,6 +26,8 @@ import {
   computeResumeSetHash as defaultComputeResumeSetHash,
   type ActiveResumeInput,
 } from './prompt.js';
+
+export { isScoreStale, type ScoringContext };
 
 export const MAX_RUN_ERRORS = 50;
 export const MAX_ERROR_EXCERPT_CHARS = 400;

@@ -12,7 +12,7 @@ export type ResumeHashInput = {
   sha256: string;
 };
 
-function compareCodeUnit(a: string, b: string): number {
+export function compareCodeUnit(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 

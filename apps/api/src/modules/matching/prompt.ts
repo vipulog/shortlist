@@ -1,5 +1,5 @@
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
-import { computeResumeSetHash } from '../../core/index.js';
+import { compareCodeUnit, computeResumeSetHash } from '../../core/index.js';
 
 export { computeResumeSetHash };
 
@@ -28,10 +28,6 @@ export type BuiltMatchPrompt = {
   resumeSetHash: string;
   jdTruncated: boolean;
 };
-
-function compareCodeUnit(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
 
 export function sortActiveResumes<T extends Pick<ActiveResumeInput, 'id' | 'sha256'>>(
   resumes: readonly T[],
