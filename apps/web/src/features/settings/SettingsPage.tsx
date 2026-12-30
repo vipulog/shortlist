@@ -4,6 +4,7 @@ import { LogOut } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ApiClientError, apiRequest } from '../../app/api-client.js';
+import { AUTH_ME_QUERY_KEY } from '../../app/owner-tz.js';
 import { PreferencesSection } from '../preferences/PreferencesSection.js';
 import { ResumesSection } from '../resumes/ResumesSection.js';
 
@@ -14,8 +15,9 @@ export function SettingsPage() {
   const [signOutError, setSignOutError] = useState<string | null>(null);
 
   const meQuery = useQuery({
-    queryKey: ['auth', 'me'],
+    queryKey: AUTH_ME_QUERY_KEY,
     queryFn: () => apiRequest<AuthMe>('/api/auth/me'),
+    staleTime: Infinity,
     retry: false,
   });
 

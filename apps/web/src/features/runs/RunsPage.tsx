@@ -10,6 +10,7 @@ import { Play, RefreshCw, RotateCcw } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ApiClientError, apiRequest } from '../../app/api-client.js';
+import { formatTimestampInTimeZone, useOwnerTz } from '../../app/owner-tz.js';
 
 const POLL_INTERVAL_MS = 2000;
 
@@ -38,19 +39,6 @@ const TRIGGER_LABELS: Record<IngestRunDto['trigger'], string> = {
   retry_failed: 'Retry failed',
 };
 
-function formatTimestamp(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return iso;
-  }
-  return date.toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
 function formatNumber(value: number): string {
   return value.toLocaleString();
 }
@@ -69,6 +57,7 @@ function hasTruncatedProviderRequest(run: IngestRunDto): boolean {
 }
 
 export function RunsPage() {
+  const ownerTz = useOwnerTz();
   const queryClient = useQueryClient();
   const [actionError, setActionError] = useState<string | null>(null);
   const wasRunningRef = useRef(false);
@@ -349,8 +338,10 @@ export function RunsPage() {
                     <td className="px-4 py-3">
                       <div className="font-medium text-ink">{TRIGGER_LABELS[run.trigger]}</div>
                       <div className="mt-0.5 text-label tabular-nums text-ink-muted">
-                        <span>{formatTimestamp(run.startedAt)}</span>
-                        {run.finishedAt ? <span> → {formatTimestamp(run.finishedAt)}</span> : null}
+                        <span>{formatTimestampInTimeZone(run.startedAt, ownerTz)}</span>
+                        {run.finishedAt ? (
+                          <span> → {formatTimestampInTimeZone(run.finishedAt, ownerTz)}</span>
+                        ) : null}
                       </div>
                       {run.phrases.length > 0 ? (
                         <div className="mt-1 max-w-[300px] whitespace-pre-wrap text-label text-ink-secondary">

@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ExternalLink, RefreshCw, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ApiClientError, apiRequest } from '../../app/api-client.js';
+import { useOwnerTz } from '../../app/owner-tz.js';
 import {
   formatShortDate,
   formatStatusLabel,
@@ -45,6 +46,7 @@ function formatRescoreError(error: unknown): string {
 }
 
 export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProps) {
+  const ownerTz = useOwnerTz();
   const queryClient = useQueryClient();
   const [notesDraft, setNotesDraft] = useState<{ jobId: string; value: string } | null>(null);
   const [rescoreError, setRescoreError] = useState<{ jobId: string; message: string } | null>(null);
@@ -536,7 +538,7 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
                                 : 'Follow-up date cleared'}
                         </span>
                         <span className="shrink-0 font-mono text-label text-ink-muted tabular-nums">
-                          {formatShortDate(event.createdAt)}
+                          {formatShortDate(event.createdAt, ownerTz)}
                         </span>
                       </li>
                     ))}

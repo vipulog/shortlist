@@ -1,4 +1,5 @@
 import type { ApplicationStatus, ApplicationView } from '@shortlist/contracts';
+import { formatShortDateInTimeZone, getTodayIsoInTimeZone } from '../../app/owner-tz.js';
 
 export const VIEW_META: Readonly<
   Record<
@@ -108,30 +109,17 @@ export function getStatusToneClasses(status: ApplicationStatus): string {
   }
 }
 
-export function formatShortDate(iso: string | null | undefined): string {
-  if (!iso) {
-    return '—';
-  }
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) {
-    return iso;
-  }
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-  }).format(parsed);
+export function formatShortDate(iso: string | null | undefined, timeZone?: string): string {
+  return formatShortDateInTimeZone(iso, timeZone);
 }
 
 export function getLocalTodayIso(now: Date = new Date()): string {
-  const year = String(now.getFullYear());
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return getTodayIsoInTimeZone(undefined, now);
 }
 
 export function isFollowUpOverdue(
   followUpDate: string | null,
-  todayIso: string = getLocalTodayIso(),
+  todayIso: string = getTodayIsoInTimeZone(),
 ): boolean {
   if (!followUpDate) {
     return false;

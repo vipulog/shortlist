@@ -7,6 +7,13 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RunsPage } from './RunsPage.js';
 
+const DEFAULT_ME = {
+  userId: 1,
+  email: 'owner@example.com',
+  llmConfigured: true,
+  ownerTz: 'Asia/Kolkata',
+};
+
 const DEFAULT_PREFS: PreferencesDto = {
   targetSearchPhrases: ['backend engineer', 'go developer'],
   country: 'in',
@@ -199,7 +206,11 @@ describe('RunsPage', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let getCount = 0;
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      if (String(input) === '/api/preferences') {
+      const url = String(input);
+      if (url === '/api/auth/me') {
+        return jsonResponse(DEFAULT_ME);
+      }
+      if (url === '/api/preferences') {
         return jsonResponse(DEFAULT_PREFS);
       }
       getCount += 1;
@@ -263,7 +274,11 @@ describe('RunsPage', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
-        if (String(input) === '/api/preferences') {
+        const url = String(input);
+        if (url === '/api/auth/me') {
+          return jsonResponse(DEFAULT_ME);
+        }
+        if (url === '/api/preferences') {
           return jsonResponse(DEFAULT_PREFS);
         }
         if (!failedOnce) {

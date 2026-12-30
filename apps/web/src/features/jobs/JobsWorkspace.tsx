@@ -15,6 +15,7 @@ import { Bookmark, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ApiClientError, apiRequest } from '../../app/api-client.js';
+import { getTodayIsoInTimeZone, useOwnerTz } from '../../app/owner-tz.js';
 import {
   VIEW_META,
   formatShortDate,
@@ -89,6 +90,8 @@ function hasActiveFilters(filters: FilterState): boolean {
 }
 
 export function JobsWorkspace({ view }: JobsWorkspaceProps) {
+  const ownerTz = useOwnerTz();
+  const todayIso = getTodayIsoInTimeZone(ownerTz);
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
@@ -364,7 +367,7 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
           <ul className="divide-y divide-border" aria-label={`${meta.title} list`}>
             {items.map((item) => {
               const isSelected = selectedJobId === item.id;
-              const overdue = isFollowUpOverdue(item.application.followUpDate);
+              const overdue = isFollowUpOverdue(item.application.followUpDate, todayIso);
 
               return (
                 <li
@@ -390,7 +393,7 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
                         {' '}
                         · {item.source === 'manual' ? 'Manual' : 'freehire'} ·{' '}
                         <span className="tabular-nums">
-                          {formatShortDate(item.postedAt ?? item.discoveredAt)}
+                          {formatShortDate(item.postedAt ?? item.discoveredAt, ownerTz)}
                         </span>
                       </span>
                     </p>

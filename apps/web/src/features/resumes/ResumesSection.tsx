@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Eye, EyeOff, FileText, Pencil, Trash2, Upload } from 'lucide-react';
 import { type FormEvent, useRef, useState } from 'react';
 import { ApiClientError, apiRequest } from '../../app/api-client.js';
+import { formatIsoDateInTimeZone, useOwnerTz } from '../../app/owner-tz.js';
 import { Modal } from '../../components/ui/Modal.js';
 
 function formatBytes(bytes: number): string {
@@ -19,14 +20,6 @@ function formatBytes(bytes: number): string {
 function formatMaxResumeBytes(bytes: number): string {
   const megabytes = 1024 * 1024;
   return bytes % megabytes === 0 ? `${bytes / megabytes} MB` : formatBytes(bytes);
-}
-
-function formatDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return iso;
-  }
-  return date.toISOString().slice(0, 10);
 }
 
 type DeleteModalProps = {
@@ -79,6 +72,7 @@ function DeleteResumeModal({ resume, deleting, onCancel, onConfirm }: DeleteModa
 }
 
 export function ResumesSection() {
+  const ownerTz = useOwnerTz();
   const queryClient = useQueryClient();
   const uploadInputRef = useRef<HTMLInputElement>(null);
 
@@ -395,7 +389,8 @@ export function ResumesSection() {
                       </div>
                       <p className="mt-0.5 text-label text-ink-secondary tabular-nums">
                         {resume.originalFilename} · {formatBytes(resume.byteSize)} · Updated{' '}
-                        {formatDate(resume.updatedAt)} · {resume.scrubbedText.length} chars sent
+                        {formatIsoDateInTimeZone(resume.updatedAt, ownerTz)} ·{' '}
+                        {resume.scrubbedText.length} chars sent
                       </p>
                     </div>
 
