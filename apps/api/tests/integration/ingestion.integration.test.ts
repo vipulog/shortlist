@@ -919,4 +919,36 @@ describe('ingestion integration', () => {
       },
     ]);
   });
+
+  it('counts both pending and failed jobs in deferredBacklog when retry_failed aborts', async () => {
+    await seedPrefs(pool, []);
+    await pool.query(
+      `INSERT INTO jobs (source, title, company, location, jd_text, scoring_status, scoring_error)
+       VALUES
+         ('manual', 'Pending Role', 'Co', 'IN', 'JD 1', 'pending', NULL),
+         ('manual', 'Failed Role', 'Co', 'IN', 'JD 2', 'failed', 'previous error'),
+         ('manual', 'Scored Role', 'Co', 'IN', 'JD 3', 'scored', NULL)`,
+    );
+
+    const config = buildConfig();
+    const logger = createLogger(config.secrets);
+    const matching = createMatchingService({ pool, config, logger, ...adapters });
+    const shutdown = new AbortController();
+    shutdown.abort();
+    const ingestion = createIngestionService({
+      pool,
+      config,
+      logger,
+      ...adapters,
+      scoreBatch: matching.scoreBatch,
+      shutdownSignal: shutdown.signal,
+    });
+
+    const { runId } = await ingestion.startRun('retry_failed');
+    await ingestion.waitForRun(runId);
+
+    const run = await ingestion.getRunById(runId);
+    expect(run?.status).toBe('failed');
+    expect(run?.counts.deferredBacklog).toBe(2);
+  });
 });

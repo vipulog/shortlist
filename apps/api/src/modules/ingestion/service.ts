@@ -450,12 +450,12 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
         });
       }
 
+      const drainStatuses: readonly ScoringStatus[] =
+        trigger === 'retry_failed' ? ['pending', 'failed'] : ['pending'];
       if (fatalAbort || aborted || controller.signal.aborted) {
         aborted = aborted || controller.signal.aborted;
-        counts.deferredBacklog = await deps.countJobsByScoringStatus(deps.pool, ['pending']);
+        counts.deferredBacklog = await deps.countJobsByScoringStatus(deps.pool, drainStatuses);
       } else {
-        const drainStatuses: readonly ScoringStatus[] =
-          trigger === 'retry_failed' ? ['pending', 'failed'] : ['pending'];
         const totalEligible = await deps.countJobsByScoringStatus(deps.pool, drainStatuses);
         const jobsToScore = await deps.listJobsForScoring(
           deps.pool,
