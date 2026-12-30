@@ -384,6 +384,7 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
                 ? Math.min(state.pageZeroLimit, remaining)
                 : Math.min(FREEHIRE_PAGE_SIZE, remaining);
 
+            const callbackRecords: ProviderRequestRecord[] = [];
             try {
               const searchResult = await freehireClient.searchPhrase(
                 {
@@ -400,13 +401,19 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
                 {
                   signal: controller.signal,
                   onProviderRequest: (record) => {
+                    callbackRecords.push(record);
                     providerRequests.push(record);
                   },
                 },
               );
 
-              const pageRecord =
-                searchResult.providerRequests[searchResult.providerRequests.length - 1];
+              // Fall back to returned records when a custom client omits onProviderRequest.
+              const pageRecords =
+                callbackRecords.length > 0 ? callbackRecords : searchResult.providerRequests;
+              if (callbackRecords.length === 0 && searchResult.providerRequests.length > 0) {
+                providerRequests.push(...searchResult.providerRequests);
+              }
+              const pageRecord = pageRecords[pageRecords.length - 1];
               const returned = pageRecord?.returned ?? searchResult.jobs.length;
               const total = pageRecord?.total ?? null;
               state.nextOffset += returned;

@@ -1159,4 +1159,59 @@ describe('ingestion integration', () => {
     expect(run?.errors).toHaveLength(51);
     expect(run?.errors[50]).toBe('... (9 additional errors truncated)');
   });
+
+  it('persists returned providerRequests when a custom client omits onProviderRequest', async () => {
+    await seedPrefs(pool, ['backend']);
+    const seenOffsets: number[] = [];
+    const config = buildConfig({ MAX_PAGES_PER_PHRASE: '2', MAX_FETCHED_PER_RUN: '10' });
+    const logger = createLogger(config.secrets);
+
+    const ingestion = createIngestionService({
+      pool,
+      config,
+      logger,
+      ...adapters,
+      freehireClient: {
+        searchPhrase: async (params) => {
+          const offset = params.offset ?? 0;
+          seenOffsets.push(offset);
+          return {
+            jobs: [],
+            providerRequests: [
+              {
+                phrase: params.phrase,
+                page: params.page ?? 0,
+                offset,
+                status: 200,
+                durationMs: 12,
+                returned: 10,
+                total: 25,
+              },
+            ],
+          };
+        },
+      },
+      scoreBatch: async () => ({
+        scored: 0,
+        failedScoring: 0,
+        llmCalls: 0,
+        llmInputTokens: 0,
+        llmOutputTokens: 0,
+        errors: [],
+        suppressedErrors: 0,
+        breakerOpened: false,
+        aborted: false,
+        skippedReason: null,
+      }),
+    });
+
+    const { runId } = await ingestion.startRun('manual');
+    await ingestion.waitForRun(runId);
+
+    expect(seenOffsets).toEqual([0, 10]);
+    const run = await ingestion.getRunById(runId);
+    expect(run?.status).toBe('completed');
+    expect(run?.providerRequests).toHaveLength(2);
+    expect(run?.providerRequests.map((entry) => entry.offset)).toEqual([0, 10]);
+  });
 });
