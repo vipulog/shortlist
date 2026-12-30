@@ -17,8 +17,6 @@ export function SettingsPage() {
   const meQuery = useQuery({
     queryKey: AUTH_ME_QUERY_KEY,
     queryFn: () => apiRequest<AuthMe>('/api/auth/me'),
-    staleTime: Infinity,
-    retry: false,
   });
 
   async function handleSignOut() {

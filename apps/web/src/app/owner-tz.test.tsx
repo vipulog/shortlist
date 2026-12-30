@@ -66,4 +66,47 @@ describe('owner-tz formatting helpers', () => {
       expect(result.current).toBe('Asia/Kolkata');
     });
   });
+
+  it('refetches /api/auth/me on remount after a transient error', async () => {
+    let calls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        calls += 1;
+        if (calls === 1) {
+          return new Response(
+            JSON.stringify({ error: { code: 'INTERNAL_ERROR', message: 'Transient error' } }),
+            { status: 500, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            userId: 1,
+            email: 'owner@example.com',
+            llmConfigured: true,
+            ownerTz: 'Asia/Kolkata',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }),
+    );
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+
+    const first = renderHook(() => useOwnerTz(), { wrapper });
+    await waitFor(() => {
+      expect(calls).toBe(1);
+    });
+    first.unmount();
+
+    const second = renderHook(() => useOwnerTz(), { wrapper });
+    await waitFor(() => {
+      expect(second.result.current).toBe('Asia/Kolkata');
+    });
+    expect(calls).toBe(2);
+  });
 });

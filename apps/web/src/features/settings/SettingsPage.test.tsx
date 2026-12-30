@@ -146,4 +146,76 @@ describe('SettingsPage', () => {
     expect(screen.getByText('Configured')).toBeInTheDocument();
     expect(meCalls).toBe(2);
   });
+
+  it('refetches /api/auth/me when revisiting /settings to pick up updated llmConfigured', async () => {
+    let meCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === '/api/resumes') {
+          return new Response(JSON.stringify([]), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        if (url === '/api/preferences') {
+          return new Response(
+            JSON.stringify({
+              targetSearchPhrases: [],
+              country: 'in',
+              excludedTitleWords: [],
+              freehireSourceTypes: ['ats', 'company'],
+              freehireOpenWithinDays: 14,
+              freehireCountriesOnly: false,
+              updatedAt: '2026-12-28T10:00:00.000Z',
+              runLimits: { maxFetchedPerRun: 500, maxJobsScoredPerRun: 50, maxPagesPerPhrase: 3 },
+              resumeLimits: { maxResumes: 5, maxResumeBytes: 5_242_880, maxResumeChars: 6000 },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        if (url === '/api/auth/me') {
+          meCalls += 1;
+          return new Response(
+            JSON.stringify({
+              userId: 1,
+              email: 'owner@example.com',
+              llmConfigured: meCalls > 1,
+              ownerTz: 'Asia/Kolkata',
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(null, { status: 404 });
+      }),
+    );
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const first = render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/settings']}>
+          <Routes>
+            <Route path="/settings" element={<SettingsPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('Not configured')).toBeInTheDocument();
+    first.unmount();
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/settings']}>
+          <Routes>
+            <Route path="/settings" element={<SettingsPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('Configured')).toBeInTheDocument();
+    expect(meCalls).toBe(2);
+  });
 });

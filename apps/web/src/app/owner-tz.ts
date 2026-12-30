@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from './api-client.js';
 
 export const AUTH_ME_QUERY_KEY = ['auth', 'me'] as const;
+export const AUTH_ME_STALE_TIME_MS = 5 * 60 * 1000;
 
 export function useOwnerTz(): string | undefined {
   const meQuery = useQuery({
     queryKey: AUTH_ME_QUERY_KEY,
     queryFn: () => apiRequest<AuthMe>('/api/auth/me'),
-    staleTime: Infinity,
-    retry: false,
+    staleTime: AUTH_ME_STALE_TIME_MS,
   });
   const tz = meQuery.data?.ownerTz;
   return typeof tz === 'string' && tz.trim().length > 0 ? tz : undefined;
