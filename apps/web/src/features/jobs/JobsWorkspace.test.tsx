@@ -309,7 +309,10 @@ describe('JobsWorkspace', () => {
     const pasteButtons = await screen.findAllByRole('button', { name: /paste jd/i });
     await user.click(pasteButtons[0]!);
 
-    await user.type(screen.getByLabelText(/^title$/i), 'Systems Engineer');
+    const titleInput = screen.getByLabelText(/^title$/i);
+    expect(titleInput).toHaveFocus();
+
+    await user.type(titleInput, 'Systems Engineer');
     await user.type(screen.getByLabelText(/^company$/i), 'Manual Labs');
     await user.type(screen.getByLabelText(/posting url/i), 'javascript:alert(1)');
     await user.type(screen.getByLabelText(/job description/i), 'Work on distributed storage.');

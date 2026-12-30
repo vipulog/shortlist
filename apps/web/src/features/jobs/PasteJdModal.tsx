@@ -1,6 +1,6 @@
 import type { JobDetailDto } from '@shortlist/contracts';
 import { X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { ApiClientError, apiRequest } from '../../app/api-client.js';
 import { Modal } from '../../components/ui/Modal.js';
 import { isSafeHttpUrl } from './format.js';
@@ -20,6 +20,7 @@ type FormErrors = {
 };
 
 export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps) {
+  const titleInputRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState('');
   const [company, setCompany] = useState('');
   const [location, setLocation] = useState('');
@@ -120,6 +121,7 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
       isOpen={isOpen}
       labelledBy="paste-jd-title"
       busy={isSubmitting}
+      initialFocusRef={titleInputRef}
       onClose={onClose}
       className="max-w-xl"
     >
@@ -159,6 +161,7 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
               Title
             </label>
             <input
+              ref={titleInputRef}
               id="manual-job-title"
               name="title"
               type="text"
