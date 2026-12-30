@@ -472,7 +472,7 @@ describe('createFreehireClient', () => {
     expect(empty.jobs).toEqual([]);
   });
 
-  it('emits provider request records via callback on network, timeout, HTTP, and ignored errors without emitting on caller abort', async () => {
+  it('emits provider request records via callback on network, timeout, HTTP, malformed 200, and ignored errors without emitting on caller abort', async () => {
     const records: Array<{ status: number; returned: number; phrase: string }> = [];
     const onProviderRequest = (record: { status: number; returned: number; phrase: string }) => {
       records.push({ status: record.status, returned: record.returned, phrase: record.phrase });
@@ -556,6 +556,16 @@ describe('createFreehireClient', () => {
         res.end('{}');
         return;
       }
+      if (req.url?.includes('q=badjson')) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end('{not-json');
+        return;
+      }
+      if (req.url?.includes('q=badschema')) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ data: 'not-an-array', meta: {} }));
+        return;
+      }
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ data: [], meta: { total: 0, ignored_params: ['reality'] } }));
     });
@@ -580,6 +590,32 @@ describe('createFreehireClient', () => {
     await expect(
       httpClient.searchPhrase(
         {
+          phrase: 'badjson',
+          country: 'in',
+          sourceTypes: ['ats'],
+          openWithinDays: 14,
+          countriesOnly: false,
+          maxPagesPerPhrase: 1,
+        },
+        { onProviderRequest },
+      ),
+    ).rejects.toThrow(SyntaxError);
+    await expect(
+      httpClient.searchPhrase(
+        {
+          phrase: 'badschema',
+          country: 'in',
+          sourceTypes: ['ats'],
+          openWithinDays: 14,
+          countriesOnly: false,
+          maxPagesPerPhrase: 1,
+        },
+        { onProviderRequest },
+      ),
+    ).rejects.toThrow();
+    await expect(
+      httpClient.searchPhrase(
+        {
           phrase: 'ignored',
           country: 'in',
           sourceTypes: ['ats'],
@@ -595,6 +631,8 @@ describe('createFreehireClient', () => {
       { status: 0, returned: 0, phrase: 'net' },
       { status: 0, returned: 0, phrase: 'timeout' },
       { status: 500, returned: 0, phrase: 'http500' },
+      { status: 200, returned: 0, phrase: 'badjson' },
+      { status: 200, returned: 0, phrase: 'badschema' },
       { status: 200, returned: 0, phrase: 'ignored' },
     ]);
   });

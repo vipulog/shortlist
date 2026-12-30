@@ -358,8 +358,22 @@ export function createFreehireClient(options: CreateFreehireClientOptions): Free
         );
       }
 
-      const rawPayload: unknown = await response.json();
-      const parsed = freehireResponseSchema.parse(rawPayload);
+      let parsed: z.infer<typeof freehireResponseSchema>;
+      try {
+        const rawPayload: unknown = await response.json();
+        parsed = freehireResponseSchema.parse(rawPayload);
+      } catch (error) {
+        emitRecord({
+          phrase: params.phrase,
+          page,
+          offset,
+          status: response.status,
+          durationMs,
+          returned: 0,
+          total: null,
+        });
+        throw error;
+      }
 
       const rawIgnoredParams = parsed.meta.ignored_params ?? [];
       const ignoredParams = rawIgnoredParams.map((entry) =>
