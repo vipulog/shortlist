@@ -545,4 +545,37 @@ describe('matching integration', () => {
     const inlineWhenIdle = await service.scoreJobIfIdle(jobId);
     expect(inlineWhenIdle?.score).toBe(82);
   });
+
+  it('caps batch errors at 50 and reports overflow in suppressedErrors', async () => {
+    stub = await startStubServer((_req, res) => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: { message: 'bad prompt payload' } }));
+    });
+
+    const config = buildConfig({
+      LLM_BASE_URL: stub.baseUrl,
+      LLM_API_KEY: 'test-key-1234',
+      LLM_MODEL: 'stub-model',
+      LLM_CONCURRENCY: '2',
+    });
+    const service = createMatchingService({
+      pool,
+      config,
+      logger: createLogger(config.secrets),
+      ...adapters,
+      sleep: async () => undefined,
+    });
+
+    await seedResume(pool, 'Backend', 'a'.repeat(64), 'TypeScript APIs');
+    const jobs: JobForScoring[] = [];
+    for (let i = 0; i < 52; i += 1) {
+      const id = await seedJob(pool, `Bad Request Role ${i}`);
+      jobs.push((await adapters.getJobForScoring(pool, id))!);
+    }
+
+    const batch = await service.scoreBatch(jobs);
+    expect(batch.failedScoring).toBe(52);
+    expect(batch.errors).toHaveLength(50);
+    expect(batch.suppressedErrors).toBe(2);
+  });
 });

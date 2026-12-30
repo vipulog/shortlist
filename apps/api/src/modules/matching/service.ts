@@ -68,6 +68,7 @@ export type BatchScoreResult = {
   llmInputTokens: number;
   llmOutputTokens: number;
   errors: string[];
+  suppressedErrors: number;
   breakerOpened: boolean;
   aborted: boolean;
   skippedReason: 'llm_unconfigured' | 'no_resumes' | null;
@@ -132,10 +133,12 @@ function mapLlmErrorToHttpStatus(error: unknown): number {
   return 503;
 }
 
-function pushCappedError(errors: string[], message: string): void {
+function pushCappedError(errors: string[], message: string): boolean {
   if (errors.length < MAX_RUN_ERRORS) {
     errors.push(message.slice(0, MAX_ERROR_EXCERPT_CHARS));
+    return true;
   }
+  return false;
 }
 
 export function createMatchingService(deps: MatchingServiceDeps): MatchingService {
@@ -287,9 +290,15 @@ export function createMatchingService(deps: MatchingServiceDeps): MatchingServic
       llmInputTokens: 0,
       llmOutputTokens: 0,
       errors: [],
+      suppressedErrors: 0,
       breakerOpened: false,
       aborted: false,
       skippedReason: null,
+    };
+    const recordError = (message: string) => {
+      if (!pushCappedError(result.errors, message)) {
+        result.suppressedErrors += 1;
+      }
     };
 
     if (jobs.length === 0) {
@@ -297,13 +306,13 @@ export function createMatchingService(deps: MatchingServiceDeps): MatchingServic
     }
     if (!llmClient) {
       result.skippedReason = 'llm_unconfigured';
-      pushCappedError(result.errors, 'LLM scoring skipped: LLM is not configured');
+      recordError('LLM scoring skipped: LLM is not configured');
       return result;
     }
     const resumes = await deps.getActiveResumes(deps.pool);
     if (resumes.length === 0) {
       result.skippedReason = 'no_resumes';
-      pushCappedError(result.errors, 'LLM scoring skipped: no active resumes uploaded');
+      recordError('LLM scoring skipped: no active resumes uploaded');
       return result;
     }
 
@@ -339,8 +348,7 @@ export function createMatchingService(deps: MatchingServiceDeps): MatchingServic
           const openedNow = !breaker.isOpen && breaker.recordFailure(failureKind);
           if (openedNow) {
             result.breakerOpened = true;
-            pushCappedError(
-              result.errors,
+            recordError(
               `LLM circuit breaker opened (${breaker.reason ?? failureKind}): ${safeMessage}`,
             );
           }
@@ -348,13 +356,13 @@ export function createMatchingService(deps: MatchingServiceDeps): MatchingServic
           if (failureKind === 'auth_or_quota') {
             pausedJobIds.push(job.id);
             if (!openedNow) {
-              pushCappedError(result.errors, `LLM auth/quota error: ${safeMessage}`);
+              recordError(`LLM auth/quota error: ${safeMessage}`);
             }
             return;
           }
 
           result.failedScoring += 1;
-          pushCappedError(result.errors, `Job ${job.id} scoring failed: ${safeMessage}`);
+          recordError(`Job ${job.id} scoring failed: ${safeMessage}`);
           if (job.scoringStatus !== 'scored') {
             await deps.markJobScoringFailed(deps.pool, job.id, safeMessage);
           }

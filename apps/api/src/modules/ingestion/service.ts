@@ -168,10 +168,22 @@ function formatSafeError(logger: Logger, error: unknown): string {
   return logger.redact(raw).slice(0, MAX_INGEST_ERROR_CHARS);
 }
 
-function pushCappedError(errors: string[], message: string): void {
+function pushCappedError(errors: string[], message: string): boolean {
   if (errors.length < MAX_INGEST_ERRORS) {
     errors.push(message.slice(0, MAX_INGEST_ERROR_CHARS));
+    return true;
   }
+  return false;
+}
+
+export function withTruncationSentinel(
+  errors: readonly string[],
+  suppressedErrors: number,
+): string[] {
+  if (suppressedErrors <= 0) {
+    return [...errors];
+  }
+  return [...errors, `... (${suppressedErrors} additional errors truncated)`];
 }
 
 export function computeTerminalStatus(params: {
@@ -316,6 +328,12 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
     let phrases: string[] = [];
     const providerRequests: ProviderRequestRecord[] = [];
     const errors: string[] = [];
+    let suppressedErrors = 0;
+    const recordError = (message: string) => {
+      if (!pushCappedError(errors, message)) {
+        suppressedErrors += 1;
+      }
+    };
     let llmCalls = 0;
     let llmInputTokens = 0;
     let llmOutputTokens = 0;
@@ -354,7 +372,7 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
             }
             if (controller.signal.aborted) {
               aborted = true;
-              pushCappedError(errors, 'Run interrupted during shutdown');
+              recordError('Run interrupted during shutdown');
               break;
             }
 
@@ -423,15 +441,15 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
               state.exhausted = true;
               if (error instanceof FreehireIgnoredParamsError) {
                 fatalAbort = true;
-                pushCappedError(errors, formatSafeError(deps.logger, error));
+                recordError(formatSafeError(deps.logger, error));
                 break;
               }
               if (isAbortError(error) || controller.signal.aborted) {
                 aborted = true;
-                pushCappedError(errors, 'Run interrupted during shutdown');
+                recordError('Run interrupted during shutdown');
                 break;
               }
-              pushCappedError(errors, formatSafeError(deps.logger, error));
+              recordError(formatSafeError(deps.logger, error));
             }
           }
         }
@@ -446,7 +464,7 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
           llmCalls,
           llmInputTokens,
           llmOutputTokens,
-          errors,
+          errors: withTruncationSentinel(errors, suppressedErrors),
         });
       }
 
@@ -472,8 +490,9 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
         llmOutputTokens = batch.llmOutputTokens;
         aborted = aborted || batch.aborted;
         for (const err of batch.errors) {
-          pushCappedError(errors, deps.logger.redact(err));
+          recordError(deps.logger.redact(err));
         }
+        suppressedErrors += batch.suppressedErrors;
         if (batch.breakerOpened) {
           deps.logger.warn('Ingestion run stopped scoring after circuit breaker opened', {
             runId,
@@ -482,7 +501,7 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
       }
     } catch (error) {
       fatalAbort = true;
-      pushCappedError(errors, formatSafeError(deps.logger, error));
+      recordError(formatSafeError(deps.logger, error));
       deps.logger.error('Ingestion run failed unexpectedly', { runId, error });
     } finally {
       deps.shutdownSignal?.removeEventListener('abort', onShutdown);
@@ -497,7 +516,7 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
           llmCalls,
           llmInputTokens,
           llmOutputTokens,
-          errors,
+          errors: withTruncationSentinel(errors, suppressedErrors),
         });
       } catch (finalizeError) {
         deps.logger.error('Failed to finalize ingestion run row', {

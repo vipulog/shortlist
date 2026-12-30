@@ -951,4 +951,66 @@ describe('ingestion integration', () => {
     expect(run?.status).toBe('failed');
     expect(run?.counts.deferredBacklog).toBe(2);
   });
+
+  it('appends a single 51st truncation sentinel across progress and finalize when errors exceed 50', async () => {
+    freehireStub = await startStubServer((_req, res) => {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'upstream error' }));
+    });
+
+    const phrases = Array.from({ length: 52 }, (_, i) => `failing-phrase-${i + 1}`);
+    await seedPrefs(pool, phrases);
+    await pool.query(
+      `INSERT INTO jobs (source, title, company, location, jd_text, scoring_status)
+       VALUES ('manual', 'Pending Role', 'Co', 'IN', 'JD 1', 'pending')`,
+    );
+
+    const config = buildConfig({
+      FREEHIRE_BASE_URL: `${freehireStub.baseUrl}/api/v1`,
+      MAX_PAGES_PER_PHRASE: '1',
+    });
+    const logger = createLogger(config.secrets);
+    let progressErrors: string[] = [];
+
+    const ingestion = createIngestionService({
+      pool,
+      config,
+      logger,
+      ...adapters,
+      freehireClient: createFreehireClient({
+        baseUrl: `${freehireStub.baseUrl}/api/v1`,
+        userAgent: config.freehireUserAgent,
+        sleep: async () => undefined,
+      }),
+      scoreBatch: async () => {
+        const snapshot = await pool.query<{ errors_json: string[] }>(
+          `SELECT errors_json FROM ingest_runs ORDER BY started_at DESC LIMIT 1`,
+        );
+        progressErrors = snapshot.rows[0]?.errors_json ?? [];
+        return {
+          scored: 0,
+          failedScoring: 3,
+          llmCalls: 3,
+          llmInputTokens: 0,
+          llmOutputTokens: 0,
+          errors: ['score err 1', 'score err 2', 'score err 3'],
+          suppressedErrors: 4,
+          breakerOpened: false,
+          aborted: false,
+          skippedReason: null,
+        };
+      },
+    });
+
+    const { runId } = await ingestion.startRun('manual');
+    await ingestion.waitForRun(runId);
+
+    expect(progressErrors).toHaveLength(51);
+    expect(progressErrors[50]).toBe('... (2 additional errors truncated)');
+
+    const run = await ingestion.getRunById(runId);
+    expect(run?.status).toBe('failed');
+    expect(run?.errors).toHaveLength(51);
+    expect(run?.errors[50]).toBe('... (9 additional errors truncated)');
+  });
 });
