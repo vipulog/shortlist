@@ -127,7 +127,11 @@ describe('RunsPage', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
-        if (String(input) === '/api/preferences') {
+        const url = String(input);
+        if (url === '/api/auth/me') {
+          return jsonResponse(DEFAULT_ME);
+        }
+        if (url === '/api/preferences') {
           return jsonResponse(DEFAULT_PREFS);
         }
         return jsonResponse([
@@ -166,7 +170,11 @@ describe('RunsPage', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
-        if (String(input) === '/api/preferences') {
+        const url = String(input);
+        if (url === '/api/auth/me') {
+          return jsonResponse(DEFAULT_ME);
+        }
+        if (url === '/api/preferences') {
           return jsonResponse(DEFAULT_PREFS);
         }
         return jsonResponse([
@@ -303,7 +311,11 @@ describe('RunsPage', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
-        if (String(input) === '/api/preferences') {
+        const url = String(input);
+        if (url === '/api/auth/me') {
+          return jsonResponse(DEFAULT_ME);
+        }
+        if (url === '/api/preferences') {
           return jsonResponse(DEFAULT_PREFS);
         }
         return jsonResponse([
@@ -460,7 +472,11 @@ describe('RunsPage', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
-        if (String(input) === '/api/preferences') {
+        const url = String(input);
+        if (url === '/api/auth/me') {
+          return jsonResponse(DEFAULT_ME);
+        }
+        if (url === '/api/preferences') {
           return jsonResponse(DEFAULT_PREFS);
         }
         return jsonResponse([
