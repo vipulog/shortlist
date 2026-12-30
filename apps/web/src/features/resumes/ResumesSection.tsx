@@ -554,7 +554,11 @@ export function ResumesSection() {
                         Automated contact-info redaction strips emails, phone numbers, and common
                         URLs — it is not full PII anonymization.
                       </p>
-                      <pre className="mt-2 max-h-72 max-w-[68ch] overflow-auto rounded-md border border-border bg-surface p-3 font-mono text-label text-ink whitespace-pre-wrap break-words">
+                      <pre
+                        role="region"
+                        aria-label="Resume text preview"
+                        className="mt-2 max-h-72 max-w-[68ch] overflow-auto rounded-md border border-border bg-surface p-3 font-mono text-label text-ink whitespace-pre-wrap break-words"
+                      >
                         {previewMode === 'scrubbed' ? resume.scrubbedText : resume.extractedText}
                       </pre>
                     </div>

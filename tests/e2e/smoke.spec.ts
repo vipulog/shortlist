@@ -102,7 +102,9 @@ test.describe.serial('Shortlist offline smoke flows', () => {
     await expect(
       page.getByText('Contact-info-redacted preview (sent to scoring with closing tags escaped)'),
     ).toBeVisible();
-    const redactedPreview = page.getByRole('region', { name: 'Resumes' }).locator('pre');
+    const redactedPreview = page
+      .getByRole('region', { name: 'Resumes' })
+      .getByRole('region', { name: 'Resume text preview' });
     await expect(redactedPreview).toContainText('[email removed]');
     await expect(redactedPreview).toContainText('[phone removed]');
     await expect(redactedPreview).toContainText('[url removed]');
