@@ -18,7 +18,7 @@ Model the domain around four core tables alongside supporting tables (`users`, `
 
 ## Consequences
 
-- Re-running discovery refreshes `last_seen_at`, `apply_url`, and `posted_at` without touching `jd_text` or user workflow state.
+- Re-running discovery refreshes `last_seen_at`, `apply_url`, and `posted_at` (via `COALESCE`, preserving existing non-null `apply_url`/`posted_at` when incoming values are `null`) without touching `jd_text` or user workflow state.
 - Replacing or deleting a resume never breaks historical score or application labels.
 - Dismissed roles persist across future runs and can be restored from Archive.
 - Trade-offs: `application_events` append-only semantics are enforced only in application code (no database trigger); frozen `jd_text` misses later upstream posting edits; and 1:1 `applications` per job prevents tracking separate re-applications to the same posting.
