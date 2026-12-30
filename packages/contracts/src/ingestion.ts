@@ -42,3 +42,30 @@ export const ingestRunCreatedSchema = z.object({
 export type IngestRunCreatedDto = z.infer<typeof ingestRunCreatedSchema>;
 
 export const ingestRunListSchema = z.array(ingestRunSchema);
+
+const TRUNCATION_SENTINEL_REGEX = /^\.\.\. \(([1-9][0-9]*) additional errors? truncated\)$/;
+
+export function formatTruncationSentinel(suppressedErrors: number): string {
+  const noun = suppressedErrors === 1 ? 'error' : 'errors';
+  return `... (${suppressedErrors} additional ${noun} truncated)`;
+}
+
+export function splitTruncationSentinel(errors: readonly string[]): {
+  items: string[];
+  truncatedCount: number | null;
+  sentinelText: string | null;
+} {
+  if (errors.length === 0) {
+    return { items: [], truncatedCount: null, sentinelText: null };
+  }
+  const last = errors[errors.length - 1]!;
+  const match = TRUNCATION_SENTINEL_REGEX.exec(last);
+  if (!match) {
+    return { items: [...errors], truncatedCount: null, sentinelText: null };
+  }
+  return {
+    items: errors.slice(0, -1),
+    truncatedCount: Number(match[1]),
+    sentinelText: last,
+  };
+}

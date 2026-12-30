@@ -4,11 +4,13 @@ import {
   APPLIED_STATUSES,
   VIEW_STATUSES,
   deriveRubricLabel,
+  formatTruncationSentinel,
   jobsQuerySchema,
   llmMatchParsedSchema,
   llmMatchWireSchema,
   manualJobRequestSchema,
   patchApplicationSchema,
+  splitTruncationSentinel,
   updatePreferencesSchema,
 } from './index.js';
 
@@ -117,5 +119,36 @@ describe('contracts invariants', () => {
         freehireCountriesOnly: false,
       }).success,
     ).toBe(false);
+  });
+
+  it('formats and splits only trailing run error truncation sentinels', () => {
+    expect(formatTruncationSentinel(1)).toBe('... (1 additional error truncated)');
+    expect(formatTruncationSentinel(2)).toBe('... (2 additional errors truncated)');
+
+    expect(splitTruncationSentinel([])).toEqual({
+      items: [],
+      truncatedCount: null,
+      sentinelText: null,
+    });
+    expect(splitTruncationSentinel(['err 1', '... (0 additional errors truncated)'])).toEqual({
+      items: ['err 1', '... (0 additional errors truncated)'],
+      truncatedCount: null,
+      sentinelText: null,
+    });
+    expect(splitTruncationSentinel(['... (2 additional errors truncated)', 'err 2'])).toEqual({
+      items: ['... (2 additional errors truncated)', 'err 2'],
+      truncatedCount: null,
+      sentinelText: null,
+    });
+    expect(splitTruncationSentinel(['err 1', '... (1 additional error truncated)'])).toEqual({
+      items: ['err 1'],
+      truncatedCount: 1,
+      sentinelText: '... (1 additional error truncated)',
+    });
+    expect(splitTruncationSentinel(['err 1', '... (1 additional errors truncated)'])).toEqual({
+      items: ['err 1'],
+      truncatedCount: 1,
+      sentinelText: '... (1 additional errors truncated)',
+    });
   });
 });
