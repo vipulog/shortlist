@@ -12,10 +12,11 @@ Protect the single-owner Shortlist workspace with one-time setup, password login
 - **Cookie:** `shortlist_session` with `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=2592000`, and `Secure` gated by `COOKIE_SECURE`.
 - **Endpoints (`/api/auth`):**
   - `GET /status` (public, PII-free): returns `{ setupComplete, authenticated }`.
-  - `POST /setup` (public, shared `/setup` + `/login` rate limit of 10/15m): creates owner + default preferences + session, sets cookie, returns `201` `{ userId, email, llmConfigured }`, `400` on invalid payload, `403` on CSRF rejection, `409` if already initialized, or `429` when rate-limited.
-  - `POST /login` (public, shared `/setup` + `/login` rate limit of 10/15m): verifies credentials, prunes expired sessions, creates session, sets cookie, returns `200` `{ userId, email, llmConfigured }`, `400` on invalid payload, `401` on invalid credentials, `403` on CSRF rejection, or `429` when rate-limited.
+  - `POST /setup` (public, shared `/setup` + `/login` rate limit of 10/15m): creates owner + default preferences + session, sets cookie, returns `201` `{ userId, email, llmConfigured, ownerTz }`, `400` on invalid payload, `403` on CSRF rejection, `409` if already initialized, or `429` when rate-limited.
+  - `POST /login` (public, shared `/setup` + `/login` rate limit of 10/15m): verifies credentials, prunes expired sessions, creates session, sets cookie, returns `200` `{ userId, email, llmConfigured, ownerTz }`, `400` on invalid payload, `401` on invalid credentials, `403` on CSRF rejection, or `429` when rate-limited.
   - `POST /logout` (protected): deletes session row, clears cookie, returns `204` (`403` on CSRF rejection).
-  - `GET /me` (protected): returns `200` `{ userId, email, llmConfigured }`.
+  - `GET /me` (protected): returns `200` `{ userId, email, llmConfigured, ownerTz }`.
+  - `ownerTz` (the configured `OWNER_TZ` IANA timezone) is included only on authenticated `AuthMe` responses (`/setup`, `/login`, `/me`) and is never exposed on public `/status`.
 - **Frontend (`/setup`, `/login`):**
   - `/setup` redirects to `/login` once `setupComplete` is true; `/login` redirects to `/setup` when `!setupComplete`. Both `/login` and `/setup` redirect to `/matches` when `authenticated`. Protected routes redirect to `/setup` when `!setupComplete` and to `/login` when `!authenticated`.
   - Both forms show inline validation errors, handle `429`/`409`/`401` envelopes cleanly, and never trigger `401 -> /login` redirect loops on `/api/auth/me`, `/api/auth/status`, or `/api/auth/login`.
