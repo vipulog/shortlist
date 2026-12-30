@@ -27,6 +27,7 @@ export {
   createIngestionService,
   defaultIsTitleExcluded,
   sweepInterruptedRuns,
+  withTruncationSentinel,
   type IngestionService,
   type IngestionServiceDeps,
   type UpsertJobInput,

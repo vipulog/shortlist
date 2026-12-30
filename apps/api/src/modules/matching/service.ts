@@ -300,6 +300,14 @@ export function createMatchingService(deps: MatchingServiceDeps): MatchingServic
         result.suppressedErrors += 1;
       }
     };
+    let abortErrorRecorded = false;
+    const recordAbort = () => {
+      result.aborted = true;
+      if (!abortErrorRecorded) {
+        abortErrorRecorded = true;
+        recordError('Scoring interrupted during shutdown');
+      }
+    };
 
     if (jobs.length === 0) {
       return result;
@@ -322,7 +330,7 @@ export function createMatchingService(deps: MatchingServiceDeps): MatchingServic
     const tasks = jobs.map((job) =>
       limit(async () => {
         if (options?.signal?.aborted) {
-          result.aborted = true;
+          recordAbort();
           return;
         }
         if (breaker.isOpen) {
@@ -339,7 +347,7 @@ export function createMatchingService(deps: MatchingServiceDeps): MatchingServic
           result.llmOutputTokens += scoreDto.outputTokens;
         } catch (error) {
           if (error instanceof LlmCallError && error.kind === 'aborted') {
-            result.aborted = true;
+            recordAbort();
             return;
           }
           const safeMessage = formatSafeError(deps.logger, error);

@@ -1,11 +1,12 @@
-import type {
-  IngestCounts,
-  IngestRunDto,
-  IngestStatus,
-  IngestTrigger,
-  JobSource,
-  PreferencesDto,
-  ScoringStatus,
+import {
+  formatTruncationSentinel,
+  type IngestCounts,
+  type IngestRunDto,
+  type IngestStatus,
+  type IngestTrigger,
+  type JobSource,
+  type PreferencesDto,
+  type ScoringStatus,
 } from '@shortlist/contracts';
 import type pg from 'pg';
 import { AppError, type AppConfig, type Logger } from '../../core/index.js';
@@ -183,7 +184,7 @@ export function withTruncationSentinel(
   if (suppressedErrors <= 0) {
     return [...errors];
   }
-  return [...errors, `... (${suppressedErrors} additional errors truncated)`];
+  return [...errors, formatTruncationSentinel(suppressedErrors)];
 }
 
 export function computeTerminalStatus(params: {
@@ -210,12 +211,21 @@ export function computeTerminalStatus(params: {
 }
 
 // Marks only running ingest_runs rows as failed on server boot; pending jobs stay untouched.
+// Keeps any trailing truncation sentinel at the end of errors_json.
 export async function sweepInterruptedRuns(pool: pg.Pool): Promise<number> {
   const result = await pool.query(
     `UPDATE ingest_runs
      SET status = 'failed',
          finished_at = now(),
-         errors_json = errors_json || $1::jsonb
+         errors_json = CASE
+           WHEN jsonb_typeof(errors_json) = 'array'
+             AND jsonb_array_length(errors_json) > 0
+             AND (errors_json ->> -1) ~ '^\\.\\.\\. \\([1-9][0-9]* additional errors? truncated\\)$'
+           THEN (errors_json - (jsonb_array_length(errors_json) - 1))
+                || $1::jsonb
+                || jsonb_build_array(errors_json -> -1)
+           ELSE errors_json || $1::jsonb
+         END
      WHERE status = 'running'`,
     [JSON.stringify([INTERRUPTED_BY_RESTART])],
   );
@@ -339,6 +349,14 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
     let llmOutputTokens = 0;
     let fatalAbort = false;
     let aborted = false;
+    let abortErrorRecorded = false;
+    const recordShutdownAbort = () => {
+      aborted = true;
+      if (!abortErrorRecorded) {
+        abortErrorRecorded = true;
+        recordError('Run interrupted during shutdown');
+      }
+    };
 
     try {
       if (trigger === 'manual') {
@@ -371,8 +389,7 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
               break;
             }
             if (controller.signal.aborted) {
-              aborted = true;
-              recordError('Run interrupted during shutdown');
+              recordShutdownAbort();
               break;
             }
 
@@ -445,8 +462,7 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
                 break;
               }
               if (isAbortError(error) || controller.signal.aborted) {
-                aborted = true;
-                recordError('Run interrupted during shutdown');
+                recordShutdownAbort();
                 break;
               }
               recordError(formatSafeError(deps.logger, error));
@@ -471,7 +487,9 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
       const drainStatuses: readonly ScoringStatus[] =
         trigger === 'retry_failed' ? ['pending', 'failed'] : ['pending'];
       if (fatalAbort || aborted || controller.signal.aborted) {
-        aborted = aborted || controller.signal.aborted;
+        if (!fatalAbort && controller.signal.aborted) {
+          recordShutdownAbort();
+        }
         counts.deferredBacklog = await deps.countJobsByScoringStatus(deps.pool, drainStatuses);
       } else {
         const totalEligible = await deps.countJobsByScoringStatus(deps.pool, drainStatuses);

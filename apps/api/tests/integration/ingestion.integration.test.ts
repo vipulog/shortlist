@@ -20,10 +20,12 @@ import {
   createIngestionRouter,
   createIngestionService,
   sweepInterruptedRuns,
+  withTruncationSentinel,
   type UpsertJobInput,
 } from '../../src/modules/ingestion/index.js';
 import { upsertDiscoveredJob } from '../../src/modules/jobs/index.js';
 import {
+  LlmCallError,
   PAUSED_CIRCUIT_OPEN,
   createMatchingService,
   type ActiveResumeInput,
@@ -952,6 +954,148 @@ describe('ingestion integration', () => {
     const run = await ingestion.getRunById(runId);
     expect(run?.status).toBe('failed');
     expect(run?.counts.deferredBacklog).toBe(2);
+    expect(run?.errors).toEqual(['Run interrupted during shutdown']);
+  });
+
+  it('records shutdown error when manual run with empty phrases starts pre-aborted', async () => {
+    await seedPrefs(pool, []);
+    const config = buildConfig();
+    const logger = createLogger(config.secrets);
+    const matching = createMatchingService({ pool, config, logger, ...adapters });
+    const shutdown = new AbortController();
+    shutdown.abort();
+    const ingestion = createIngestionService({
+      pool,
+      config,
+      logger,
+      ...adapters,
+      scoreBatch: matching.scoreBatch,
+      shutdownSignal: shutdown.signal,
+    });
+
+    const { runId } = await ingestion.startRun('manual');
+    await ingestion.waitForRun(runId);
+
+    const run = await ingestion.getRunById(runId);
+    expect(run?.status).toBe('failed');
+    expect(run?.errors).toEqual(['Run interrupted during shutdown']);
+  });
+
+  it('records a single shutdown error when concurrent batch scoring aborts mid-run', async () => {
+    await seedPrefs(pool, []);
+    await seedResume(pool);
+    await pool.query(
+      `INSERT INTO jobs (source, title, company, location, jd_text, scoring_status)
+       VALUES
+         ('manual', 'Abort Job 1', 'Co', 'IN', 'JD 1', 'pending'),
+         ('manual', 'Abort Job 2', 'Co', 'IN', 'JD 2', 'pending'),
+         ('manual', 'Abort Job 3', 'Co', 'IN', 'JD 3', 'pending')`,
+    );
+
+    const config = buildConfig({ LLM_CONCURRENCY: '3' });
+    const logger = createLogger(config.secrets);
+    const shutdown = new AbortController();
+    let inFlight = 0;
+    let releaseAll!: () => void;
+    const allStarted = new Promise<void>((resolve) => {
+      releaseAll = resolve;
+    });
+    const matching = createMatchingService({
+      pool,
+      config,
+      logger,
+      ...adapters,
+      llmClient: {
+        model: 'stub-model',
+        scorePrompt: async () => {
+          inFlight += 1;
+          if (inFlight === 3) {
+            shutdown.abort();
+            releaseAll();
+          }
+          await allStarted;
+          throw new LlmCallError('aborted', 'request aborted');
+        },
+      },
+    });
+    const ingestion = createIngestionService({
+      pool,
+      config,
+      logger,
+      ...adapters,
+      scoreBatch: matching.scoreBatch,
+      shutdownSignal: shutdown.signal,
+    });
+
+    const { runId } = await ingestion.startRun('manual');
+    await ingestion.waitForRun(runId);
+
+    const run = await ingestion.getRunById(runId);
+    expect(run?.status).toBe('failed');
+    expect(run?.errors).toEqual(['Scoring interrupted during shutdown']);
+  });
+
+  it('keeps trailing truncation sentinel last in sweepInterruptedRuns and singularizes count of 1', async () => {
+    expect(withTruncationSentinel(['err 1'], 1)).toEqual([
+      'err 1',
+      '... (1 additional error truncated)',
+    ]);
+    expect(withTruncationSentinel(['err 1'], 2)).toEqual([
+      'err 1',
+      '... (2 additional errors truncated)',
+    ]);
+
+    const fiftyErrors = Array.from({ length: 50 }, (_, idx) => `err-${idx + 1}`);
+    const runEmpty = await pool.query<{ id: string }>(
+      `INSERT INTO ingest_runs (trigger, status, counts_json, errors_json)
+       VALUES ('manual', 'running', '{}'::jsonb, '[]'::jsonb) RETURNING id`,
+    );
+    await sweepInterruptedRuns(pool);
+    const sweptEmpty = await pool.query<{ errors_json: string[] }>(
+      `SELECT errors_json FROM ingest_runs WHERE id = $1`,
+      [runEmpty.rows[0]!.id],
+    );
+    expect(sweptEmpty.rows[0]?.errors_json).toEqual(['interrupted_by_restart']);
+
+    const runNormal = await pool.query<{ id: string }>(
+      `INSERT INTO ingest_runs (trigger, status, counts_json, errors_json)
+       VALUES ('manual', 'running', '{}'::jsonb, $1::jsonb) RETURNING id`,
+      [JSON.stringify(['prior error'])],
+    );
+    await sweepInterruptedRuns(pool);
+    const sweptNormal = await pool.query<{ errors_json: string[] }>(
+      `SELECT errors_json FROM ingest_runs WHERE id = $1`,
+      [runNormal.rows[0]!.id],
+    );
+    expect(sweptNormal.rows[0]?.errors_json).toEqual(['prior error', 'interrupted_by_restart']);
+
+    const runCappedPlural = await pool.query<{ id: string }>(
+      `INSERT INTO ingest_runs (trigger, status, counts_json, errors_json)
+       VALUES ('manual', 'running', '{}'::jsonb, $1::jsonb) RETURNING id`,
+      [JSON.stringify([...fiftyErrors, '... (2 additional errors truncated)'])],
+    );
+    await sweepInterruptedRuns(pool);
+    const sweptCappedPlural = await pool.query<{ errors_json: string[] }>(
+      `SELECT errors_json FROM ingest_runs WHERE id = $1`,
+      [runCappedPlural.rows[0]!.id],
+    );
+    expect(sweptCappedPlural.rows[0]?.errors_json).toHaveLength(52);
+    expect(sweptCappedPlural.rows[0]?.errors_json[50]).toBe('interrupted_by_restart');
+    expect(sweptCappedPlural.rows[0]?.errors_json[51]).toBe('... (2 additional errors truncated)');
+
+    const runCappedSingular = await pool.query<{ id: string }>(
+      `INSERT INTO ingest_runs (trigger, status, counts_json, errors_json)
+       VALUES ('manual', 'running', '{}'::jsonb, $1::jsonb) RETURNING id`,
+      [JSON.stringify([...fiftyErrors, '... (1 additional error truncated)'])],
+    );
+    await sweepInterruptedRuns(pool);
+    const sweptCappedSingular = await pool.query<{ errors_json: string[] }>(
+      `SELECT errors_json FROM ingest_runs WHERE id = $1`,
+      [runCappedSingular.rows[0]!.id],
+    );
+    expect(sweptCappedSingular.rows[0]?.errors_json).toHaveLength(52);
+    expect(sweptCappedSingular.rows[0]?.errors_json[50]).toBe('interrupted_by_restart');
+    expect(sweptCappedSingular.rows[0]?.errors_json[51]).toBe('... (1 additional error truncated)');
   });
 
   it('appends a single 51st truncation sentinel across progress and finalize when errors exceed 50', async () => {
