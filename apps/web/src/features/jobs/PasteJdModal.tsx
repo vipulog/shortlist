@@ -28,10 +28,6 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
 
-  if (!isOpen) {
-    return null;
-  }
-
   function resetForm() {
     setTitle('');
     setCompany('');
