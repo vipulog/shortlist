@@ -17,4 +17,4 @@ Lock account creation permanently to `users(id = 1)` via `CHECK (id = 1)` and ex
 
 - Logout deletes the session row immediately (`204`).
 - Concurrent first-run `/setup` requests safely yield one `201` and one `409`.
-- Session validation stays decoupled from `core/` via a single frozen port.
+- Session validation stays decoupled from `core/` via the single `SessionValidator` callback type (`(token) => Promise<AuthenticatedUser | null>`).
