@@ -64,6 +64,7 @@ All workspace commands live in `package.json`:
 
 - **Paired backups:** Back up both PostgreSQL (`pg_dump`) and `DATA_DIR/resumes` together before running migrations or upgrades. Restoring only one leaves database rows and stored PDFs out of sync.
 - **Health probes:** `GET /api/healthz` checks process liveness; `GET /api/readyz` checks PostgreSQL connectivity (`SELECT 1`) and `DATA_DIR` write access.
+- **Live smoke CLI:** Run `pnpm --filter @shortlist/api exec tsx --env-file-if-exists=../../.env src/cli/smoke-live.ts` for manual end-to-end checks against live external services (excluded from `pnpm check`).
 - **Manual password reset:** A CLI reset script is deferred. To reset the single owner password directly in PostgreSQL, generate an Argon2id hash with `@node-rs/argon2` and update `users` for `id = 1`, then clear active sessions:
 
   ```bash
