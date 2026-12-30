@@ -27,7 +27,7 @@ Shortlist replaces fragmented spreadsheets, static HTML trackers, and scattered 
 ## Operating Context
 
 - Desktop-first, responsive web workspace built for long daily job-search sessions with visible focus states and `Escape` dismissal for drawers and modals (neither a cluttered spreadsheet nor a marketing landing page).
-- Daily workflow: reviewing discovery runs alongside manually pasted job descriptions, comparing each role against uploaded PDF resumes, checking for red flags, and triaging roles through Saved, Pipeline, and Archive with follow-up dates.
+- Daily workflow: reviewing discovery runs alongside manually pasted job descriptions, comparing each role against uploaded PDF resumes, checking for warning signs, and triaging roles through Saved, Pipeline, and Archive with follow-up dates.
 - Self-hosted setup: one-time owner account creation and direct configuration in Settings rather than a guided onboarding wizard.
 
 ## Capabilities and Constraints
