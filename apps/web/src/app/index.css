@@ -44,14 +44,6 @@
   --text-label: 0.75rem;
   --text-label--line-height: 1.35;
 
-  /* Spacing */
-  --spacing-xs: 4px;
-  --spacing-sm: 8px;
-  --spacing-md: 12px;
-  --spacing-lg: 16px;
-  --spacing-xl: 24px;
-  --spacing-2xl: 32px;
-
   /* Radii */
   --radius-sm: 4px;
   --radius-md: 6px;

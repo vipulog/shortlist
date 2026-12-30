@@ -56,13 +56,6 @@ rounded:
   sm: '4px'
   md: '6px'
   lg: '8px'
-spacing:
-  xs: '4px'
-  sm: '8px'
-  md: '12px'
-  lg: '16px'
-  xl: '24px'
-  2xl: '32px'
 components:
   button-primary:
     backgroundColor: '{colors.accent}'
