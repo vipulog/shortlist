@@ -12,8 +12,6 @@ import type pg from 'pg';
 import { AppError, type AppConfig, type Logger } from '../../core/index.js';
 import { isTitleExcluded as defaultIsTitleExcluded } from '../jobs/index.js';
 import type { BatchScoreResult, JobForScoring } from '../matching/index.js';
-
-export { defaultIsTitleExcluded };
 import {
   FREEHIRE_PAGE_SIZE,
   FreehireIgnoredParamsError,
@@ -21,6 +19,8 @@ import {
   type FreehireClient,
   type ProviderRequestRecord,
 } from './freehire.js';
+
+export { defaultIsTitleExcluded };
 
 export function allocatePageZeroLimits(phraseCount: number, maxFetchedPerRun: number): number[] {
   if (phraseCount <= 0 || maxFetchedPerRun <= 0) {
