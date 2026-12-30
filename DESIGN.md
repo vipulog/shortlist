@@ -152,7 +152,7 @@ Canonical Tailwind CSS v4 `@theme` tokens (colors, typography, radii, and elevat
 - **Form Sections:** Stacked `--color-surface` cards (`20px`–`24px` padding, `1px` border, `8px` radius) with a `16px` section title, optional 1-line helper description, and `16px` vertical gap between fields. Labels sit above inputs (`12px` medium weight), and inline validation errors appear directly below in `--color-danger`.
 - **Status & Score Badges:** Compact `4px`-radius pills (`12px` medium/mono) pairing semantic text with its matching `-tint` background (e.g., `--color-positive` on `--color-positive-tint`). Routine list badges do not use bright saturated fills with white text.
 - **Empty, Loading & Error States:**
-  - _Empty:_ Centered inside a bordered `--color-surface` box (`40px` vertical padding), max `420px` text width, calm 1-sentence explanation + 1 clear action button.
+  - _Empty:_ Centered inside a bordered `--color-surface` box (`40px` vertical padding), max `420px` text width, calm 1–2 sentence explanation + 1 clear action button when an immediate action applies.
   - _Loading:_ Subtle `--color-surface-subtle` pulse skeletons matching the exact height of list rows or table rows to prevent layout shift.
   - _Error:_ Inline `--color-danger-tint` banner with `1px` `--color-danger` border, plain-text error summary, and an explicit retry button.
 
