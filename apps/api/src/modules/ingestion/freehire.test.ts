@@ -158,6 +158,105 @@ describe('createFreehireClient', () => {
     );
   });
 
+  it('drops malformed, relative, and non-http(s) item urls to null without aborting sibling items', async () => {
+    stub = await startStubServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          data: [
+            {
+              public_slug: 'bad-malformed',
+              source: 'lever',
+              url: 'not a valid url',
+              apply_url: '/api/v1/go/bad-malformed',
+              title: 'Malformed URL Role',
+              company: 'Acme',
+              location: 'IN',
+              description: 'JD',
+            },
+            {
+              public_slug: 'bad-js',
+              source: 'lever',
+              url: 'javascript:alert(1)',
+              apply_url: '/api/v1/go/bad-js',
+              title: 'JS URL Role',
+              company: 'Acme',
+              location: 'IN',
+              description: 'JD',
+            },
+            {
+              public_slug: 'bad-ftp',
+              source: 'lever',
+              url: 'ftp://files.example.com/job/1',
+              apply_url: '/api/v1/go/bad-ftp',
+              title: 'FTP URL Role',
+              company: 'Acme',
+              location: 'IN',
+              description: 'JD',
+            },
+            {
+              public_slug: 'bad-relative',
+              source: 'lever',
+              url: '/jobs/relative-path',
+              apply_url: '/api/v1/go/bad-relative',
+              title: 'Relative URL Role',
+              company: 'Acme',
+              location: 'IN',
+              description: 'JD',
+            },
+            {
+              public_slug: 'good-http',
+              source: 'lever',
+              url: '  http://jobs.example.com/role-1  ',
+              apply_url: '/api/v1/go/good-http',
+              title: 'HTTP URL Role',
+              company: 'Acme',
+              location: 'IN',
+              description: 'JD',
+            },
+            {
+              public_slug: 'good-https',
+              source: 'greenhouse',
+              url: 'https://boards.greenhouse.io/acme/jobs/99',
+              apply_url: '/api/v1/go/good-https',
+              title: 'HTTPS URL Role',
+              company: 'Acme',
+              location: 'IN',
+              description: 'JD',
+            },
+          ],
+          meta: { total: 6, limit: 100, offset: 0 },
+        }),
+      );
+    });
+
+    const client = createFreehireClient({
+      baseUrl: `${stub.baseUrl}/api/v1`,
+      userAgent: 'shortlist-test/0.1',
+      sleep: async () => undefined,
+    });
+
+    const result = await client.searchPhrase({
+      phrase: 'engineer',
+      country: 'in',
+      sourceTypes: ['ats'],
+      openWithinDays: 14,
+      countriesOnly: false,
+      maxPagesPerPhrase: 1,
+    });
+
+    expect(
+      result.jobs.map((job) => ({ externalId: job.externalId, canonicalUrl: job.canonicalUrl })),
+    ).toEqual([
+      { externalId: 'bad-malformed', canonicalUrl: null },
+      { externalId: 'bad-js', canonicalUrl: null },
+      { externalId: 'bad-ftp', canonicalUrl: null },
+      { externalId: 'bad-relative', canonicalUrl: null },
+      { externalId: 'good-http', canonicalUrl: 'http://jobs.example.com/role-1' },
+      { externalId: 'good-https', canonicalUrl: 'https://boards.greenhouse.io/acme/jobs/99' },
+    ]);
+  });
+
   it('paces pagination at <= 2 req/s and stops at maxPagesPerPhrase', async () => {
     const sleeps: number[] = [];
     let clock = 1000;

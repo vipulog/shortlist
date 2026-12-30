@@ -22,6 +22,7 @@ import {
   sweepInterruptedRuns,
   type UpsertJobInput,
 } from '../../src/modules/ingestion/index.js';
+import { upsertDiscoveredJob } from '../../src/modules/jobs/index.js';
 import {
   PAUSED_CIRCUIT_OPEN,
   createMatchingService,
@@ -828,5 +829,94 @@ describe('ingestion integration', () => {
     expect(run?.counts.inserted).toBe(500);
     expect(run?.counts.scored).toBe(1);
     expect(run?.counts.deferredBacklog).toBe(499);
+  });
+
+  it('stores null canonical_url for malformed freehire item.url and still ingests valid siblings through canonicalizeOptionalUrl', async () => {
+    freehireStub = await startStubServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          data: [
+            {
+              public_slug: 'malformed-url-slug',
+              source: 'lever',
+              url: 'not-a-url',
+              apply_url: '/api/v1/go/malformed-url-slug',
+              title: 'Malformed URL Engineer',
+              company: 'BadUrlCo',
+              location: 'IN',
+              description: 'JD 1',
+              posted_at: '2026-12-28T10:00:00Z',
+            },
+            {
+              public_slug: 'valid-url-slug',
+              source: 'greenhouse',
+              url: 'https://www.boards.greenhouse.io/acme/jobs/42/?utm_source=freehire',
+              apply_url: '/api/v1/go/valid-url-slug',
+              title: 'Valid URL Engineer',
+              company: 'GoodUrlCo',
+              location: 'IN',
+              description: 'JD 2',
+              posted_at: '2026-12-28T11:00:00Z',
+            },
+          ],
+          meta: { total: 2, limit: 100, offset: 0 },
+        }),
+      );
+    });
+    llmStub = await startStubServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(llmFixture);
+    });
+
+    await seedPrefs(pool, ['engineer']);
+    await seedResume(pool);
+
+    const config = buildConfig({
+      FREEHIRE_BASE_URL: `${freehireStub.baseUrl}/api/v1`,
+      LLM_BASE_URL: llmStub.baseUrl,
+      LLM_API_KEY: 'test-key-1234',
+      LLM_MODEL: 'stub-model',
+    });
+    const logger = createLogger(config.secrets);
+    const matching = createMatchingService({
+      pool,
+      config,
+      logger,
+      ...adapters,
+      sleep: async () => undefined,
+    });
+    const ingestion = createIngestionService({
+      pool,
+      config,
+      logger,
+      ...adapters,
+      upsertDiscoveredJob,
+      scoreBatch: matching.scoreBatch,
+      freehireClient: createFreehireClient({
+        baseUrl: `${freehireStub.baseUrl}/api/v1`,
+        userAgent: config.freehireUserAgent,
+        sleep: async () => undefined,
+      }),
+    });
+
+    const { runId } = await ingestion.startRun('manual');
+    await ingestion.waitForRun(runId);
+
+    const run = await ingestion.getRunById(runId);
+    expect(run?.status).toBe('completed');
+    expect(run?.errors).toEqual([]);
+    expect(run?.counts.inserted).toBe(2);
+
+    const rows = await pool.query<{ external_id: string; canonical_url: string | null }>(
+      `SELECT external_id, canonical_url FROM jobs ORDER BY external_id ASC`,
+    );
+    expect(rows.rows).toEqual([
+      { external_id: 'malformed-url-slug', canonical_url: null },
+      {
+        external_id: 'valid-url-slug',
+        canonical_url: 'https://boards.greenhouse.io/acme/jobs/42',
+      },
+    ]);
   });
 });

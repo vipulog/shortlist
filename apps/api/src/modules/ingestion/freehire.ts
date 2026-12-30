@@ -143,6 +143,22 @@ function hasNonEmptyIgnoredValues(value: unknown): boolean {
   return false;
 }
 
+function parseOptionalHttpUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
+
 export function resolveApplyUrl(raw: string | null | undefined, baseOrigin: string): string | null {
   if (!raw || raw.trim() === '') {
     return null;
@@ -349,8 +365,7 @@ export function createFreehireClient(options: CreateFreehireClientOptions): Free
       });
 
       for (const item of parsed.data) {
-        const canonicalUrl =
-          typeof item.url === 'string' && item.url.trim().length > 0 ? item.url.trim() : null;
+        const canonicalUrl = parseOptionalHttpUrl(item.url);
         jobs.push({
           source: 'freehire',
           upstreamSource: item.source ?? null,
