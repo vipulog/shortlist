@@ -18,3 +18,4 @@ Lock account creation permanently to `users(id = 1)` via `CHECK (id = 1)` and ex
 - Logout deletes the session row immediately (`204`).
 - Concurrent first-run `/setup` requests safely yield one `201` and one `409`.
 - Session validation stays decoupled from `core/` via the single `SessionValidator` callback type (`(token) => Promise<AuthenticatedUser | null>`).
+- Trade-offs: every authenticated request hits PostgreSQL; `CHECK (id = 1)` blocks multi-user evolution without a schema migration; omitted-`Origin` CSRF handling relies on `Sec-Fetch-Site` (allowing headerless non-browser clients); and the 30-day absolute expiry does not slide on activity.
