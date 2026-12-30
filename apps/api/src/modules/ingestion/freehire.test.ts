@@ -4,13 +4,16 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { startStubServer, type StubServer } from '../../../tests/helpers/stub-server.js';
 import {
+  FREEHIRE_MAX_429_RETRIES,
   FREEHIRE_MAX_RETRY_AFTER_MS,
   FREEHIRE_PAGE_SIZE,
+  FreehireHttpError,
   FreehireIgnoredParamsError,
   buildFreehireSearchUrl,
   createFreehireClient,
   parseRetryAfterMs,
   resolveApplyUrl,
+  type ProviderRequestRecord,
 } from './freehire.js';
 
 const FIXTURES_DIR = path.resolve(
@@ -352,8 +355,9 @@ describe('createFreehireClient', () => {
     expect(result.providerRequests[0]).toMatchObject({ returned: 41, total: 500, page: 0 });
   });
 
-  it('retries 429 honoring capped Retry-After header', async () => {
+  it('retries 429 honoring capped Retry-After header and emits intermediate 429 telemetry', async () => {
     const sleeps: number[] = [];
+    const callbackRecords: ProviderRequestRecord[] = [];
     let calls = 0;
     let clock = 10_000;
     const fixture = await readFile(path.join(FIXTURES_DIR, 'freehire-search.json'), 'utf8');
@@ -361,10 +365,12 @@ describe('createFreehireClient', () => {
     stub = await startStubServer((_req, res) => {
       calls += 1;
       if (calls === 1) {
+        clock += 25;
         res.writeHead(429, { 'Retry-After': '90', 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: 'rate limited' }));
         return;
       }
+      clock += 40;
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(fixture);
     });
@@ -379,18 +385,249 @@ describe('createFreehireClient', () => {
       },
     });
 
-    const result = await client.searchPhrase({
-      phrase: 'node',
+    const result = await client.searchPhrase(
+      {
+        phrase: 'node',
+        country: 'in',
+        sourceTypes: ['ats'],
+        openWithinDays: 14,
+        countriesOnly: false,
+        maxPagesPerPhrase: 1,
+      },
+      { onProviderRequest: (record) => callbackRecords.push(record) },
+    );
+
+    const expectedRecords: ProviderRequestRecord[] = [
+      {
+        phrase: 'node',
+        page: 0,
+        offset: 0,
+        status: 429,
+        durationMs: 25,
+        returned: 0,
+        total: null,
+      },
+      {
+        phrase: 'node',
+        page: 0,
+        offset: 0,
+        status: 200,
+        durationMs: 40,
+        returned: 2,
+        total: 2,
+      },
+    ];
+    expect(calls).toBe(2);
+    expect(sleeps).toEqual([FREEHIRE_MAX_RETRY_AFTER_MS]);
+    expect(result.jobs).toHaveLength(2);
+    expect(callbackRecords).toEqual(expectedRecords);
+    expect(result.providerRequests).toEqual(expectedRecords);
+  });
+
+  it('emits 429 records for all attempts when retries exhaust', async () => {
+    const callbackRecords: ProviderRequestRecord[] = [];
+    const sleeps: number[] = [];
+    const attemptDurations = [10, 20, 30];
+    let calls = 0;
+    let clock = 5_000;
+
+    const client = createFreehireClient({
+      baseUrl: 'https://freehire.example/api/v1',
+      userAgent: 'shortlist-test/0.1',
+      now: () => clock,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+        clock += ms;
+      },
+      fetchImpl: async () => {
+        clock += attemptDurations[calls] ?? 0;
+        calls += 1;
+        return new Response(JSON.stringify({ error: 'rate limited' }), {
+          status: 429,
+          headers: { 'Retry-After': '1', 'Content-Type': 'application/json' },
+        });
+      },
+    });
+
+    await expect(
+      client.searchPhrase(
+        {
+          phrase: 'exhaust',
+          country: 'in',
+          sourceTypes: ['ats'],
+          openWithinDays: 14,
+          countriesOnly: false,
+          maxPagesPerPhrase: 1,
+        },
+        { onProviderRequest: (record) => callbackRecords.push(record) },
+      ),
+    ).rejects.toBeInstanceOf(FreehireHttpError);
+
+    expect(calls).toBe(FREEHIRE_MAX_429_RETRIES + 1);
+    expect(sleeps).toEqual([1000, 1000]);
+    expect(callbackRecords).toEqual(
+      attemptDurations.map((durationMs) => ({
+        phrase: 'exhaust',
+        page: 0,
+        offset: 0,
+        status: 429,
+        durationMs,
+        returned: 0,
+        total: null,
+      })),
+    );
+  });
+
+  it('suppresses intermediate 429 record when caller aborts before retry handling', async () => {
+    const controller = new AbortController();
+    const callbackRecords: ProviderRequestRecord[] = [];
+    const sleeps: number[] = [];
+
+    const client = createFreehireClient({
+      baseUrl: 'https://freehire.example/api/v1',
+      userAgent: 'shortlist-test/0.1',
+      sleep: async (ms, signal) => {
+        sleeps.push(ms);
+        if (signal?.aborted) {
+          throw new DOMException('Aborted', 'AbortError');
+        }
+      },
+      fetchImpl: async () => {
+        controller.abort();
+        return new Response(JSON.stringify({ error: 'rate limited' }), {
+          status: 429,
+          headers: { 'Retry-After': '5', 'Content-Type': 'application/json' },
+        });
+      },
+    });
+
+    await expect(
+      client.searchPhrase(
+        {
+          phrase: 'abort429',
+          country: 'in',
+          sourceTypes: ['ats'],
+          openWithinDays: 14,
+          countriesOnly: false,
+          maxPagesPerPhrase: 1,
+        },
+        { signal: controller.signal, onProviderRequest: (record) => callbackRecords.push(record) },
+      ),
+    ).rejects.toThrow('Aborted');
+
+    expect(callbackRecords).toEqual([]);
+    expect(sleeps).toEqual([5000]);
+  });
+
+  it('measures durationMs after response.json() finishes for 2xx, ignored params, malformed JSON, and invalid schema', async () => {
+    const callbackRecords: ProviderRequestRecord[] = [];
+    let clock = 1_000;
+    const onProviderRequest = (record: ProviderRequestRecord) => callbackRecords.push(record);
+
+    const makeClient = (
+      headerMs: number,
+      status: number,
+      ok: boolean,
+      readBody: () => Promise<unknown>,
+    ) =>
+      createFreehireClient({
+        baseUrl: 'https://freehire.example/api/v1',
+        userAgent: 'shortlist-test/0.1',
+        now: () => clock,
+        sleep: async () => undefined,
+        fetchImpl: async () => {
+          clock += headerMs;
+          return {
+            ok,
+            status,
+            headers: new Headers(),
+            json: readBody,
+          } as unknown as Response;
+        },
+      });
+
+    const params = (phrase: string) => ({
+      phrase,
       country: 'in',
-      sourceTypes: ['ats'],
+      sourceTypes: ['ats'] as const,
       openWithinDays: 14,
       countriesOnly: false,
       maxPagesPerPhrase: 1,
     });
 
-    expect(calls).toBe(2);
-    expect(sleeps).toEqual([FREEHIRE_MAX_RETRY_AFTER_MS]);
-    expect(result.jobs).toHaveLength(2);
+    const okResult = await makeClient(10, 200, true, async () => {
+      clock += 140;
+      return { data: [], meta: { total: 0 } };
+    }).searchPhrase(params('ok200'), { onProviderRequest });
+    expect(okResult.providerRequests[0]?.durationMs).toBe(150);
+
+    await expect(
+      makeClient(10, 200, true, async () => {
+        clock += 80;
+        return { data: [], meta: { total: 0, ignored_params: ['reality'] } };
+      }).searchPhrase(params('ignored200'), { onProviderRequest }),
+    ).rejects.toBeInstanceOf(FreehireIgnoredParamsError);
+
+    await expect(
+      makeClient(10, 200, true, async () => {
+        clock += 90;
+        throw new SyntaxError('Unexpected token');
+      }).searchPhrase(params('badjson200'), { onProviderRequest }),
+    ).rejects.toThrow(SyntaxError);
+
+    await expect(
+      makeClient(10, 200, true, async () => {
+        clock += 65;
+        return { data: 'invalid', meta: {} };
+      }).searchPhrase(params('badschema200'), { onProviderRequest }),
+    ).rejects.toThrow();
+
+    await expect(
+      makeClient(15, 500, false, async () => {
+        clock += 500;
+        return {};
+      }).searchPhrase(params('err500'), { onProviderRequest }),
+    ).rejects.toBeInstanceOf(FreehireHttpError);
+
+    expect(callbackRecords).toEqual([
+      { phrase: 'ok200', page: 0, offset: 0, status: 200, durationMs: 150, returned: 0, total: 0 },
+      {
+        phrase: 'ignored200',
+        page: 0,
+        offset: 0,
+        status: 200,
+        durationMs: 90,
+        returned: 0,
+        total: 0,
+      },
+      {
+        phrase: 'badjson200',
+        page: 0,
+        offset: 0,
+        status: 200,
+        durationMs: 100,
+        returned: 0,
+        total: null,
+      },
+      {
+        phrase: 'badschema200',
+        page: 0,
+        offset: 0,
+        status: 200,
+        durationMs: 75,
+        returned: 0,
+        total: null,
+      },
+      {
+        phrase: 'err500',
+        page: 0,
+        offset: 0,
+        status: 500,
+        durationMs: 15,
+        returned: 0,
+        total: null,
+      },
+    ]);
   });
 
   it('throws FreehireIgnoredParamsError on string or object ignored_params and ignored_values, while allowing null', async () => {

@@ -330,7 +330,19 @@ export function createFreehireClient(options: CreateFreehireClientOptions): Free
         }
 
         if (response.status === 429 && retry < FREEHIRE_MAX_429_RETRIES) {
-          const waitMs = parseRetryAfterMs(response.headers.get('retry-after'), now());
+          const responseAt = now();
+          if (!callOptions?.signal?.aborted) {
+            emitRecord({
+              phrase: params.phrase,
+              page,
+              offset,
+              status: 429,
+              durationMs: Math.max(0, Math.round(responseAt - startedAt)),
+              returned: 0,
+              total: null,
+            });
+          }
+          const waitMs = parseRetryAfterMs(response.headers.get('retry-after'), responseAt);
           await sleep(waitMs, callOptions?.signal);
           continue;
         }
@@ -341,14 +353,13 @@ export function createFreehireClient(options: CreateFreehireClientOptions): Free
         throw new FreehireHttpError(0, 'freehire request produced no response');
       }
 
-      const durationMs = Math.max(0, Math.round(now() - startedAt));
       if (!response.ok) {
         emitRecord({
           phrase: params.phrase,
           page,
           offset,
           status: response.status,
-          durationMs,
+          durationMs: Math.max(0, Math.round(now() - startedAt)),
           returned: 0,
           total: null,
         });
@@ -369,13 +380,15 @@ export function createFreehireClient(options: CreateFreehireClientOptions): Free
             page,
             offset,
             status: response.status,
-            durationMs,
+            durationMs: Math.max(0, Math.round(now() - startedAt)),
             returned: 0,
             total: null,
           });
         }
         throw error;
       }
+
+      const durationMs = Math.max(0, Math.round(now() - startedAt));
 
       const rawIgnoredParams = parsed.meta.ignored_params ?? [];
       const ignoredParams = rawIgnoredParams.map((entry) =>
