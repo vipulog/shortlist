@@ -1,9 +1,10 @@
-import type {
-  FreehireSourceType,
-  IngestRunCreatedDto,
-  IngestRunDto,
-  IngestStatus,
-  PreferencesDto,
+import {
+  splitTruncationSentinel,
+  type FreehireSourceType,
+  type IngestRunCreatedDto,
+  type IngestRunDto,
+  type IngestStatus,
+  type PreferencesDto,
 } from '@shortlist/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Play, RefreshCw, RotateCcw } from 'lucide-react';
@@ -332,96 +333,110 @@ export function RunsPage() {
               </tr>
             </thead>
             <tbody>
-              {runs.map((run) => (
-                <Fragment key={run.id}>
-                  <tr className="border-b border-border align-top transition-colors hover:bg-surface-subtle/60 last:border-b-0">
-                    <td className="px-4 py-3">
-                      <div className="font-medium text-ink">{TRIGGER_LABELS[run.trigger]}</div>
-                      <div className="mt-0.5 text-label tabular-nums text-ink-muted">
-                        <span>{formatTimestampInTimeZone(run.startedAt, ownerTz)}</span>
-                        {run.finishedAt ? (
-                          <span> → {formatTimestampInTimeZone(run.finishedAt, ownerTz)}</span>
+              {runs.map((run) => {
+                const { items: errorItems, sentinelText } = splitTruncationSentinel(run.errors);
+                return (
+                  <Fragment key={run.id}>
+                    <tr className="border-b border-border align-top transition-colors hover:bg-surface-subtle/60 last:border-b-0">
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-ink">{TRIGGER_LABELS[run.trigger]}</div>
+                        <div className="mt-0.5 text-label tabular-nums text-ink-muted">
+                          <span>{formatTimestampInTimeZone(run.startedAt, ownerTz)}</span>
+                          {run.finishedAt ? (
+                            <span> → {formatTimestampInTimeZone(run.finishedAt, ownerTz)}</span>
+                          ) : null}
+                        </div>
+                        {run.phrases.length > 0 ? (
+                          <div className="mt-1 max-w-[300px] whitespace-pre-wrap text-label text-ink-secondary">
+                            {run.phrases.join(', ')}
+                          </div>
                         ) : null}
-                      </div>
-                      {run.phrases.length > 0 ? (
-                        <div className="mt-1 max-w-[300px] whitespace-pre-wrap text-label text-ink-secondary">
-                          {run.phrases.join(', ')}
-                        </div>
-                      ) : null}
-                      {run.fetchCapped ? (
-                        <div className="mt-1.5 inline-flex rounded-sm bg-info-tint px-1.5 py-0.5 text-label font-medium text-info">
-                          {hasTruncatedProviderRequest(run)
-                            ? 'Fetch cap reached — more matches available'
-                            : 'Fetch cap reached'}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td className="px-3 py-3">
-                      <span
-                        className={`inline-flex rounded-sm px-1.5 py-0.5 text-label font-medium ${STATUS_BADGE_CLASSES[run.status]}`}
-                      >
-                        {STATUS_LABELS[run.status]}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono text-label tabular-nums text-ink">
-                      {formatNumber(run.counts.fetched)}
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono text-label tabular-nums text-ink-secondary">
-                      {formatNumber(run.counts.droppedExcluded)}
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono text-label tabular-nums text-ink-secondary">
-                      {formatNumber(run.counts.deduped)}
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono text-label tabular-nums text-ink">
-                      {formatNumber(run.counts.inserted)}
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono text-label tabular-nums text-ink">
-                      {formatNumber(run.counts.scored)}
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono text-label tabular-nums text-ink">
-                      {formatNumber(run.counts.failedScoring)}
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono text-label tabular-nums text-ink-secondary">
-                      {formatNumber(run.counts.deferredBacklog)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-label tabular-nums text-ink">
-                      <div>
-                        {formatNumber(run.llmInputTokens)} / {formatNumber(run.llmOutputTokens)}
-                      </div>
-                      <div className="mt-0.5 font-sans text-label text-ink-muted">
-                        {formatNumber(run.llmCalls)} {run.llmCalls === 1 ? 'call' : 'calls'}
-                      </div>
-                    </td>
-                  </tr>
-                  {run.errors.length > 0 ? (
-                    <tr
-                      className={`border-b border-border last:border-b-0 ${
-                        run.status === 'failed' ? 'bg-danger-tint/40' : 'bg-warning-tint/40'
-                      }`}
-                    >
-                      <td colSpan={10} className="px-4 py-2.5">
-                        <div
-                          className={`text-label font-medium tabular-nums ${
-                            run.status === 'failed' ? 'text-danger' : 'text-warning'
-                          }`}
+                        {run.fetchCapped ? (
+                          <div className="mt-1.5 inline-flex rounded-sm bg-info-tint px-1.5 py-0.5 text-label font-medium text-info">
+                            {hasTruncatedProviderRequest(run)
+                              ? 'Fetch cap reached — more matches available'
+                              : 'Fetch cap reached'}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="px-3 py-3">
+                        <span
+                          className={`inline-flex rounded-sm px-1.5 py-0.5 text-label font-medium ${STATUS_BADGE_CLASSES[run.status]}`}
                         >
-                          Errors ({formatNumber(run.errors.length)})
+                          {STATUS_LABELS[run.status]}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-label tabular-nums text-ink">
+                        {formatNumber(run.counts.fetched)}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-label tabular-nums text-ink-secondary">
+                        {formatNumber(run.counts.droppedExcluded)}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-label tabular-nums text-ink-secondary">
+                        {formatNumber(run.counts.deduped)}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-label tabular-nums text-ink">
+                        {formatNumber(run.counts.inserted)}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-label tabular-nums text-ink">
+                        {formatNumber(run.counts.scored)}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-label tabular-nums text-ink">
+                        {formatNumber(run.counts.failedScoring)}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-label tabular-nums text-ink-secondary">
+                        {formatNumber(run.counts.deferredBacklog)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-label tabular-nums text-ink">
+                        <div>
+                          {formatNumber(run.llmInputTokens)} / {formatNumber(run.llmOutputTokens)}
                         </div>
-                        <ul className="mt-1 space-y-1 text-label text-ink">
-                          {run.errors.map((err, index) => (
-                            <li
-                              key={`${run.id}-err-${index}`}
-                              className="max-w-[68ch] whitespace-pre-wrap break-words font-mono"
-                            >
-                              {err}
-                            </li>
-                          ))}
-                        </ul>
+                        <div className="mt-0.5 font-sans text-label text-ink-muted">
+                          {formatNumber(run.llmCalls)} {run.llmCalls === 1 ? 'call' : 'calls'}
+                        </div>
                       </td>
                     </tr>
-                  ) : null}
-                </Fragment>
-              ))}
+                    {run.errors.length > 0 ? (
+                      <tr
+                        className={`border-b border-border last:border-b-0 ${
+                          run.status === 'failed' ? 'bg-danger-tint/40' : 'bg-warning-tint/40'
+                        }`}
+                      >
+                        <td colSpan={10} className="px-4 py-2.5">
+                          <div
+                            className={`text-label font-medium tabular-nums ${
+                              run.status === 'failed' ? 'text-danger' : 'text-warning'
+                            }`}
+                          >
+                            {errorItems.length > 0
+                              ? `Errors (${formatNumber(errorItems.length)})`
+                              : 'Errors'}
+                          </div>
+                          {errorItems.length > 0 ? (
+                            <ul className="mt-1 space-y-1 text-label text-ink">
+                              {errorItems.map((err, index) => (
+                                <li
+                                  key={`${run.id}-err-${index}`}
+                                  className="max-w-[68ch] whitespace-pre-wrap break-words font-mono"
+                                >
+                                  {err}
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
+                          {sentinelText ? (
+                            <p
+                              className={`${errorItems.length > 0 ? 'mt-1.5' : 'mt-1'} text-label text-ink-muted`}
+                            >
+                              {sentinelText}
+                            </p>
+                          ) : null}
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>

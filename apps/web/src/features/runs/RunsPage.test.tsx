@@ -454,4 +454,58 @@ describe('RunsPage', () => {
     expect(await screen.findByText('Phrases')).toBeInTheDocument();
     expect(prefsCalls).toBe(2);
   });
+
+  it('excludes trailing truncation sentinel from Errors count and renders it as muted footer', async () => {
+    const fiftyErrors = Array.from({ length: 50 }, (_, idx) => `err-${idx + 1}`);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === '/api/preferences') {
+          return jsonResponse(DEFAULT_PREFS);
+        }
+        return jsonResponse([
+          makeRun({
+            id: 'singular-sentinel',
+            status: 'failed',
+            errors: [...fiftyErrors, '... (1 additional error truncated)'],
+          }),
+          makeRun({
+            id: 'swept-sentinel',
+            status: 'failed',
+            errors: [
+              ...fiftyErrors,
+              'interrupted_by_restart',
+              '... (2 additional errors truncated)',
+            ],
+          }),
+          makeRun({
+            id: 'sentinel-only',
+            status: 'failed',
+            errors: ['... (3 additional errors truncated)'],
+          }),
+        ]);
+      }),
+    );
+
+    renderWithQueryClient();
+
+    expect(await screen.findByText('Errors (50)')).toBeInTheDocument();
+    expect(screen.getByText('Errors (51)')).toBeInTheDocument();
+    expect(screen.queryByText('Errors (52)')).not.toBeInTheDocument();
+    expect(screen.queryByText('Errors (0)')).not.toBeInTheDocument();
+
+    const singularFooter = screen.getByText('... (1 additional error truncated)');
+    expect(singularFooter.tagName).toBe('P');
+    expect(singularFooter).toHaveClass('text-ink-muted');
+    expect(singularFooter).not.toHaveClass('font-mono');
+    expect(singularFooter.closest('td')?.querySelectorAll('li')).toHaveLength(50);
+
+    const sweptFooter = screen.getByText('... (2 additional errors truncated)');
+    expect(sweptFooter.tagName).toBe('P');
+    expect(sweptFooter.closest('td')?.querySelectorAll('li')).toHaveLength(51);
+
+    const onlyFooter = screen.getByText('... (3 additional errors truncated)');
+    expect(onlyFooter.closest('td')?.querySelectorAll('li')).toHaveLength(0);
+    expect(onlyFooter.closest('td')?.firstChild).toHaveTextContent('Errors');
+  });
 });
