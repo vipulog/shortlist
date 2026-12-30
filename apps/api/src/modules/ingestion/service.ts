@@ -412,9 +412,13 @@ export function createIngestionService(deps: IngestionServiceDeps): IngestionSer
                   page: pass,
                   offset: state.nextOffset,
                 },
-                { signal: controller.signal },
+                {
+                  signal: controller.signal,
+                  onProviderRequest: (record) => {
+                    providerRequests.push(record);
+                  },
+                },
               );
-              providerRequests.push(...searchResult.providerRequests);
 
               const pageRecord =
                 searchResult.providerRequests[searchResult.providerRequests.length - 1];

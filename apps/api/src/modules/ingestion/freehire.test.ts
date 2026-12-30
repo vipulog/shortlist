@@ -471,4 +471,131 @@ describe('createFreehireClient', () => {
     });
     expect(empty.jobs).toEqual([]);
   });
+
+  it('emits provider request records via callback on network, timeout, HTTP, and ignored errors without emitting on caller abort', async () => {
+    const records: Array<{ status: number; returned: number; phrase: string }> = [];
+    const onProviderRequest = (record: { status: number; returned: number; phrase: string }) => {
+      records.push({ status: record.status, returned: record.returned, phrase: record.phrase });
+    };
+
+    const networkClient = createFreehireClient({
+      baseUrl: 'https://freehire.example/api/v1',
+      userAgent: 'shortlist-test/0.1',
+      sleep: async () => undefined,
+      fetchImpl: async () => {
+        throw new TypeError('network down');
+      },
+    });
+    await expect(
+      networkClient.searchPhrase(
+        {
+          phrase: 'net',
+          country: 'in',
+          sourceTypes: ['ats'],
+          openWithinDays: 14,
+          countriesOnly: false,
+          maxPagesPerPhrase: 1,
+        },
+        { onProviderRequest },
+      ),
+    ).rejects.toThrow('network down');
+
+    const timeoutClient = createFreehireClient({
+      baseUrl: 'https://freehire.example/api/v1',
+      userAgent: 'shortlist-test/0.1',
+      sleep: async () => undefined,
+      timeoutMs: 10,
+      fetchImpl: async (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('Timed out', 'TimeoutError'));
+          });
+        }),
+    });
+    await expect(
+      timeoutClient.searchPhrase(
+        {
+          phrase: 'timeout',
+          country: 'in',
+          sourceTypes: ['ats'],
+          openWithinDays: 14,
+          countriesOnly: false,
+          maxPagesPerPhrase: 1,
+        },
+        { onProviderRequest },
+      ),
+    ).rejects.toThrow('Timed out');
+
+    const controller = new AbortController();
+    controller.abort();
+    const abortClient = createFreehireClient({
+      baseUrl: 'https://freehire.example/api/v1',
+      userAgent: 'shortlist-test/0.1',
+      sleep: async () => undefined,
+      fetchImpl: async () => {
+        throw new DOMException('Aborted', 'AbortError');
+      },
+    });
+    await expect(
+      abortClient.searchPhrase(
+        {
+          phrase: 'aborted',
+          country: 'in',
+          sourceTypes: ['ats'],
+          openWithinDays: 14,
+          countriesOnly: false,
+          maxPagesPerPhrase: 1,
+        },
+        { signal: controller.signal, onProviderRequest },
+      ),
+    ).rejects.toThrow('Aborted');
+
+    stub = await startStubServer((req, res) => {
+      if (req.url?.includes('q=http500')) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end('{}');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ data: [], meta: { total: 0, ignored_params: ['reality'] } }));
+    });
+    const httpClient = createFreehireClient({
+      baseUrl: `${stub.baseUrl}/api/v1`,
+      userAgent: 'shortlist-test/0.1',
+      sleep: async () => undefined,
+    });
+    await expect(
+      httpClient.searchPhrase(
+        {
+          phrase: 'http500',
+          country: 'in',
+          sourceTypes: ['ats'],
+          openWithinDays: 14,
+          countriesOnly: false,
+          maxPagesPerPhrase: 1,
+        },
+        { onProviderRequest },
+      ),
+    ).rejects.toThrow('HTTP 500');
+    await expect(
+      httpClient.searchPhrase(
+        {
+          phrase: 'ignored',
+          country: 'in',
+          sourceTypes: ['ats'],
+          openWithinDays: 14,
+          countriesOnly: false,
+          maxPagesPerPhrase: 1,
+        },
+        { onProviderRequest },
+      ),
+    ).rejects.toBeInstanceOf(FreehireIgnoredParamsError);
+
+    expect(records).toEqual([
+      { status: 0, returned: 0, phrase: 'net' },
+      { status: 0, returned: 0, phrase: 'timeout' },
+      { status: 500, returned: 0, phrase: 'http500' },
+      { status: 200, returned: 0, phrase: 'ignored' },
+    ]);
+  });
 });

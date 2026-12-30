@@ -117,7 +117,10 @@ export type FreehireSleepFn = (ms: number, signal?: AbortSignal) => Promise<void
 export type FreehireClient = {
   searchPhrase(
     params: SearchPhraseParams,
-    options?: { signal?: AbortSignal },
+    options?: {
+      signal?: AbortSignal;
+      onProviderRequest?: (record: ProviderRequestRecord) => void;
+    },
   ): Promise<SearchPhraseResult>;
 };
 
@@ -270,10 +273,17 @@ export function createFreehireClient(options: CreateFreehireClientOptions): Free
 
   async function searchPhrase(
     params: SearchPhraseParams,
-    callOptions?: { signal?: AbortSignal },
+    callOptions?: {
+      signal?: AbortSignal;
+      onProviderRequest?: (record: ProviderRequestRecord) => void;
+    },
   ): Promise<SearchPhraseResult> {
     const jobs: DiscoveredJob[] = [];
     const providerRequests: ProviderRequestRecord[] = [];
+    const emitRecord = (record: ProviderRequestRecord) => {
+      providerRequests.push(record);
+      callOptions?.onProviderRequest?.(record);
+    };
     const maxPages = Math.max(1, params.maxPagesPerPhrase);
     const pageLimit = clampPageLimit(params.limit);
     const startPage = Math.max(0, Math.floor(params.page ?? 0));
@@ -295,14 +305,29 @@ export function createFreehireClient(options: CreateFreehireClientOptions): Free
         startedAt = now();
         lastRequestAt = startedAt;
 
-        response = await fetchImpl(url, {
-          method: 'GET',
-          headers: {
-            Accept: 'application/json',
-            'User-Agent': options.userAgent,
-          },
-          signal: combineSignals(timeoutMs, callOptions?.signal),
-        });
+        try {
+          response = await fetchImpl(url, {
+            method: 'GET',
+            headers: {
+              Accept: 'application/json',
+              'User-Agent': options.userAgent,
+            },
+            signal: combineSignals(timeoutMs, callOptions?.signal),
+          });
+        } catch (error) {
+          if (!callOptions?.signal?.aborted) {
+            emitRecord({
+              phrase: params.phrase,
+              page,
+              offset,
+              status: 0,
+              durationMs: Math.max(0, Math.round(now() - startedAt)),
+              returned: 0,
+              total: null,
+            });
+          }
+          throw error;
+        }
 
         if (response.status === 429 && retry < FREEHIRE_MAX_429_RETRIES) {
           const waitMs = parseRetryAfterMs(response.headers.get('retry-after'), now());
@@ -318,7 +343,7 @@ export function createFreehireClient(options: CreateFreehireClientOptions): Free
 
       const durationMs = Math.max(0, Math.round(now() - startedAt));
       if (!response.ok) {
-        providerRequests.push({
+        emitRecord({
           phrase: params.phrase,
           page,
           offset,
@@ -342,7 +367,7 @@ export function createFreehireClient(options: CreateFreehireClientOptions): Free
       );
       const ignoredValues = parsed.meta.ignored_values ?? undefined;
       if (ignoredParams.length > 0 || hasNonEmptyIgnoredValues(ignoredValues)) {
-        providerRequests.push({
+        emitRecord({
           phrase: params.phrase,
           page,
           offset,
@@ -354,7 +379,7 @@ export function createFreehireClient(options: CreateFreehireClientOptions): Free
         throw new FreehireIgnoredParamsError(ignoredParams, ignoredValues);
       }
 
-      providerRequests.push({
+      emitRecord({
         phrase: params.phrase,
         page,
         offset,
