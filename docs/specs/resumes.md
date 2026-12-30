@@ -13,7 +13,7 @@ Manage up to `maxResumes` (default 5) uploaded PDF resumes per owner with strict
   - Reject duplicate `sha256` with `409 CONFLICT` (`PUT` excludes `id <> $2`).
   - Parse PDF bytes safely and release parser resources in `finally`.
   - Reject unparseable/corrupt PDFs, encrypted PDFs, `> 10` pages, and `< 200` non-whitespace extracted characters with `422 UNPROCESSABLE_ENTITY`.
-- **Redaction & cap:** Strip emails, phone numbers, and URLs (including GitHub/social links), then cap at `maxResumeChars` (6,000 default). Label honestly as contact-info redaction.
+- **Redaction & cap:** Replace emails, phone numbers, and URLs (including GitHub/social links) with `[email removed]`, `[phone removed]`, and `[url removed]`, then cap at `maxResumeChars` (6,000 default). Label honestly as contact-info redaction.
 - **List (`GET /api/resumes`):** Returns `200 ResumeDto[]` including both `extractedText` and `scrubbedText`.
 - **Create (`POST /api/resumes`):** Lock `users WHERE id = 1 FOR UPDATE`, enforce `COUNT(*) < maxResumes` (`409 CONFLICT` when limit is reached), move PDF to `DATA_DIR/resumes/{uuid}.pdf` (mode `0600`), unlink on DB rollback, and return `201 ResumeDto`.
 - **Update (`PUT /api/resumes/:id`):** Always requires `label` (`1..120`). Supports label-only edits (multipart or JSON) and stage-then-swap PDF replacement preserving `id`; returns `200 ResumeDto` or `404 NOT_FOUND` if missing. On any file upload (including identical bytes), nulls out `job_scores.recommended_resume_id` and `applications.chosen_resume_id` referencing `id` while preserving `*_resume_label` snapshots. Unlinks old file after commit, or new file on DB failure.
