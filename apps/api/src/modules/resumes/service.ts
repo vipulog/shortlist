@@ -126,7 +126,7 @@ export function createResumesService(deps: ResumesModuleDeps): ResumesService {
       throw new AppError(409, 'CONFLICT', 'A resume with identical PDF content already exists');
     }
 
-    const extractedText = await extractResumePdfText(file.tempPath, bytes);
+    const extractedText = await extractResumePdfText(file.tempPath, bytes, { logger });
     const scrubbedText = buildScrubbedText(extractedText, config.maxResumeChars);
 
     return {
