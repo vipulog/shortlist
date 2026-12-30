@@ -35,7 +35,12 @@ function stubWorkspaceApi(statusBody: { setupComplete: boolean; authenticated: b
         return jsonResponse(statusBody);
       }
       if (url === '/api/auth/me') {
-        return jsonResponse({ userId: 1, email: 'owner@example.com', llmConfigured: true });
+        return jsonResponse({
+          userId: 1,
+          email: 'owner@example.com',
+          llmConfigured: true,
+          ownerTz: 'Asia/Kolkata',
+        });
       }
       if (url === '/api/views/summary') {
         return jsonResponse({

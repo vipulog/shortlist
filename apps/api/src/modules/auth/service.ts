@@ -23,7 +23,7 @@ export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type AuthModuleDeps = {
   pool: pg.Pool;
-  config: Pick<AppConfig, 'cookieSecure' | 'llmConfigured'>;
+  config: Pick<AppConfig, 'cookieSecure' | 'llmConfigured' | 'ownerTz'>;
 };
 
 export type AuthSessionResult = {
@@ -60,6 +60,7 @@ export function createAuthService(deps: AuthModuleDeps): AuthService {
       userId: user.userId,
       email: user.email,
       llmConfigured: config.llmConfigured,
+      ownerTz: config.ownerTz,
     };
   }
 

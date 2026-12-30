@@ -62,6 +62,7 @@ describe('SettingsPage', () => {
               userId: 1,
               email: 'owner@example.com',
               llmConfigured: false,
+              ownerTz: 'Asia/Kolkata',
             }),
             { status: 200, headers: { 'Content-Type': 'application/json' } },
           );
@@ -128,6 +129,7 @@ describe('SettingsPage', () => {
               userId: 1,
               email: 'owner@example.com',
               llmConfigured: true,
+              ownerTz: 'Asia/Kolkata',
             }),
             { status: 200, headers: { 'Content-Type': 'application/json' } },
           );

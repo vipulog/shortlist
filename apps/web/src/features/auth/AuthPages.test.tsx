@@ -93,6 +93,7 @@ describe('auth pages', () => {
             userId: 1,
             email: 'owner@example.com',
             llmConfigured: false,
+            ownerTz: 'Asia/Kolkata',
           }),
           { status: 201, headers: { 'Content-Type': 'application/json' } },
         );

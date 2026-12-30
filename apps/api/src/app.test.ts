@@ -113,6 +113,7 @@ describe('createApp shell', () => {
       userId: 1,
       email: 'injected@example.com',
       llmConfigured: false,
+      ownerTz: 'Asia/Kolkata',
     });
     expect(queries).toHaveLength(0);
 

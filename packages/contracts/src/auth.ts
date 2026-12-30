@@ -22,5 +22,6 @@ export const authMeSchema = z.object({
   userId: z.number().int().positive(),
   email: z.string().email(),
   llmConfigured: z.boolean(),
+  ownerTz: z.string().min(1),
 });
 export type AuthMe = z.infer<typeof authMeSchema>;

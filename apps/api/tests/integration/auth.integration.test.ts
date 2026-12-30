@@ -178,6 +178,7 @@ describe('auth integration', () => {
       userId: 1,
       email: 'owner@example.com',
       llmConfigured: false,
+      ownerTz: 'Asia/Kolkata',
     });
   });
 
