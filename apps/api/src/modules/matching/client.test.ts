@@ -158,6 +158,7 @@ describe('createLlmClient', () => {
   });
 
   it('maps unknown recommendedResumeId to null and derives Moderate/Weak rubric labels', async () => {
+    let score = 60;
     stub = await startStubServer((_req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(
@@ -168,9 +169,9 @@ describe('createLlmClient', () => {
               message: {
                 role: 'assistant',
                 content: JSON.stringify({
-                  score: 60,
+                  score,
                   recommendedResumeId: 'Resume 99',
-                  reasoning: 'Moderate match.',
+                  reasoning: score >= 50 ? 'Moderate match.' : 'Weak match.',
                   minYearsExp: null,
                   riskNotes: [],
                 }),
@@ -194,11 +195,16 @@ describe('createLlmClient', () => {
       maxJdChars: 20000,
     });
 
-    const result = await client.scorePrompt(prompt);
+    const moderate = await client.scorePrompt(prompt);
+    expect(moderate.recommendedResumeId).toBeNull();
+    expect(moderate.recommendedResumeLabel).toBeNull();
+    expect(moderate.rubricLabel).toBe('Moderate');
 
-    expect(result.recommendedResumeId).toBeNull();
-    expect(result.recommendedResumeLabel).toBeNull();
-    expect(result.rubricLabel).toBe('Moderate');
+    score = 30;
+    const weak = await client.scorePrompt(prompt);
+    expect(weak.recommendedResumeId).toBeNull();
+    expect(weak.recommendedResumeLabel).toBeNull();
+    expect(weak.rubricLabel).toBe('Weak');
   });
 
   it('rejects out-of-range score in post-parse validation', async () => {
