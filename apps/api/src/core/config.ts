@@ -51,7 +51,7 @@ const rawEnvSchema = z.object({
   FREEHIRE_HEALTH_URL: z.string().trim().url().default('https://freehire.me/health'),
   FREEHIRE_USER_AGENT: z.string().trim().min(1).default('shortlist/0.1'),
   MAX_RESUMES: z.coerce.number().int().min(1).max(20).default(5),
-  MAX_RESUME_BYTES: z.coerce.number().int().min(1).max(20971520).default(5242880),
+  MAX_RESUME_BYTES: z.coerce.number().int().min(1).max(5242880).default(5242880),
   MAX_RESUME_CHARS: z.coerce.number().int().min(200).max(50000).default(6000),
   MAX_JOBS_SCORED_PER_RUN: z.coerce.number().int().min(1).max(500).default(50),
   LLM_CONCURRENCY: z.coerce.number().int().min(1).max(10).default(3),
