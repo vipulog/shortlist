@@ -14,7 +14,7 @@ Single-call multi-resume job scoring using an OpenAI-compatible chat completions
 - **Concurrency:** Share a single `p-limit(LLM_CONCURRENCY)` queue across manual inline scoring, per-job re-scores, and batch ingestion scoring.
 - **Error cap & overflow:** Retain at most `50` secret-redacted error strings per batch scoring result and count any dropped errors in `suppressedErrors` so ingestion can append a single 51st sentinel entry (`... (N additional errors truncated)`).
 - **Zero resumes & unconfigured LLM:** During batch runs with at least 1 candidate job, skip scoring, keep jobs in their existing status (`'pending'`, or `'failed'` on `retry_failed`), and record a note in `ingest_runs.errors_json`; when `jobs.length === 0`, return early with no error entry. On `POST /api/jobs/:id/rescore`, return `404` when the job does not exist, `409` on an active run, `503` when LLM config is missing, and `409` with 0 resumes (checked in that order).
-- **Append-only re-score:** Always append a new `job_scores` row on success and set `jobs.scoring_status = 'scored'`. On failed manual re-score of an already-`'scored'` job, preserve `scoring_status = 'scored'` and return `502`/`503`.
+- **Append-only re-score:** Always append a new `job_scores` row on success and set `jobs.scoring_status = 'scored'`. On failed manual re-score (and `scoreJobIfIdle`), set `scoring_status = 'failed'` and `scoring_error` unless the job is already `'scored'` (in which case preserve `scoring_status = 'scored'`), and return `502`/`503`.
 - **Staleness helper:** Export `isScoreStale(latestScore, context)` comparing `resumeSetHash`, `modelId`, and `promptVersion`.
 - **Module boundary:** `matching` must never import `ingestion`.
 
