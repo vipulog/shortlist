@@ -47,8 +47,8 @@ Concise engineering rules for coding agents working in Shortlist.
 
 ## Frontend Reuse Check
 
-- Before building a new complex UI block, inspect existing components under `apps/web/src/features/` (and `apps/web/src/components/ui/` once created) and reuse or extend them when appropriate.
-- Create `apps/web/src/components/ui/` and extract a shared primitive into it once a pattern repeats across 2 or more views.
+- Before building a new complex UI block, inspect existing components under `apps/web/src/features/` and `apps/web/src/components/ui/` and reuse or extend them when appropriate.
+- Extract a shared primitive into `apps/web/src/components/ui/` once a pattern repeats across 2 or more views.
 
 ## Git & Verification Discipline
 

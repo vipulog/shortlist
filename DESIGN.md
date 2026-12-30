@@ -101,14 +101,14 @@ Warm neutral paper and ink grounds the workspace, with muted semantic tints for 
 
 - **Paper Canvas** (`#f8f7f4`): App background and outer shell.
 - **Pure Surface** (`#ffffff`): Cards, table containers, form panels, and slide-over detail drawer.
-- **Subtle Surface** (`#f1efe9`): Row hover, recessed wells, plain-text preview boxes, and closed status badges (`--color-ink-muted` on `--color-surface-subtle`).
+- **Subtle Surface** (`#f1efe9`): Row hover, recessed wells, plain-text preview boxes, `new` status badges (`--color-ink-secondary` on `--color-surface-subtle`), and closed status badges (`--color-ink-muted` on `--color-surface-subtle`).
 - **Muted Surface** (`#e8e5dd`): Disabled controls, secondary dividers, and weak match scores (`< 50`: `--color-ink-secondary` on `--color-surface-muted`).
 - **Ink** (`#18181b`), **Secondary Ink** (`#52525b`), **Muted Ink** (`#71717a`): Primary titles/body, metadata, and timestamps/placeholders.
 - **Hairline Border** (`#e4e2da`) & **Strong Border** (`#d4d0c5`): Default `1px` dividers and input borders.
 
 ### Semantic
 
-- **Positive** (`#1f6f4a` on `#edf7f1`): Strong match scores and positive pipeline outcomes.
+- **Positive** (`#1f6f4a` on `#edf7f1`): Strong match scores (`>= 75`: `--color-positive` on `--color-positive-tint`) and positive pipeline outcomes.
 - **Warning** (`#9a5b13` on `#fdf4e7`): Posting warning signs (pay gaps, bonds, shift/location mismatches), overdue follow-ups, and partial or degraded runs.
 - **Danger** (`#a62b2b` on `#fceeed`): Critical alerts, failed runs, and destructive actions.
 - **Info** (`#255785` on `#eef4fa`): Moderate match scores (`50..74`: `--color-info` on `--color-info-tint`), active interview/screening states, and neutral informational badges.
@@ -138,8 +138,8 @@ Canonical Tailwind CSS v4 `@theme` tokens (colors, typography, radii, and elevat
 ## Shapes
 
 - `4px` (`--radius-sm`): Status badges and score pills.
-- `6px` (`--radius-md`): Buttons, text inputs, selects, nav items, and interactive row highlights.
-- `8px` (`--radius-lg`): Form section cards, table wrappers, and empty/error state containers.
+- `6px` (`--radius-md`): Buttons, text inputs, selects, nav items, compact inline/form/section/sidebar alerts, and interactive row highlights.
+- `8px` (`--radius-lg`): Form section cards, table wrappers, empty states, and standalone page/panel/table error banners.
 
 ## Components & Recurring Surfaces
 
@@ -154,7 +154,7 @@ Canonical Tailwind CSS v4 `@theme` tokens (colors, typography, radii, and elevat
 - **Empty, Loading & Error States:**
   - _Empty:_ Centered inside a bordered `--color-surface` box (`40px` vertical padding), max `420px` text width, calm 1–2 sentence explanation + 1 clear action button when an immediate action applies.
   - _Loading:_ Subtle `--color-surface-subtle` pulse skeletons matching the exact height of list rows or table rows to prevent layout shift.
-  - _Error:_ Inline `--color-danger-tint` banner with `1px` `--color-danger` border, plain-text error summary, and an explicit retry button.
+  - _Error:_ `--color-danger-tint` banner with `1px` `--color-danger` border (`8px` radius for standalone page/panel/table banners; `6px` radius for inline/form/section/sidebar alerts), plain-text error summary, and an explicit retry button when retryable.
 
 ## Design Constraints
 

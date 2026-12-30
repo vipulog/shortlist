@@ -29,7 +29,7 @@ Single-user, self-hosted web application for discovering job postings, scoring t
    cp .env.example .env
    ```
 
-   Leaving `LLM_BASE_URL`, `LLM_API_KEY`, or `LLM_MODEL` blank enables degraded boot: the server starts normally (`llmConfigured: false`), `POST /api/jobs/:id/rescore` returns `503` (after `404`/`409` checks), `POST /api/jobs/manual` saves jobs with `scoringStatus: 'pending'`, and `POST /api/ingest/runs` / `/runs/retry-failed` return `202` while skipping scoring.
+   Leaving `LLM_BASE_URL`, `LLM_API_KEY`, or `LLM_MODEL` blank enables degraded boot: the server starts normally (`llmConfigured: false`), `POST /api/jobs/:id/rescore` checks `404` missing job, `409` active run, `503` unconfigured LLM, and `409` zero resumes (in that order), `POST /api/jobs/manual` saves jobs with `scoringStatus: 'pending'`, and `POST /api/ingest/runs` / `/runs/retry-failed` return `202` while skipping scoring.
 
    The API scripts (`pnpm dev`, `pnpm db:migrate`, `pnpm db:migrate:down`, and `@shortlist/api` `start`) automatically load the repository-root `.env` via `--env-file-if-exists=../../.env` (using `tsx` for dev/migrate and `node` for `start`).
 
@@ -64,7 +64,7 @@ All workspace commands live in `package.json`:
 
 - **Paired backups:** Back up both PostgreSQL (`pg_dump`) and `DATA_DIR/resumes` together before running migrations or upgrades. Restoring only one leaves database rows and stored PDFs out of sync.
 - **Health probes:** `GET /api/healthz` checks process liveness; `GET /api/readyz` checks PostgreSQL connectivity (`SELECT 1`) and `DATA_DIR` write access.
-- **Live smoke CLI:** Run `pnpm --filter @shortlist/api exec tsx --env-file-if-exists=../../.env src/cli/smoke-live.ts` for manual end-to-end checks against live external services (excluded from `pnpm check`).
+- **Live smoke CLI:** Run `pnpm --filter @shortlist/api exec tsx --env-file-if-exists=../../.env src/cli/smoke-live.ts` for manual end-to-end checks against live external services (requires `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL`, and uses `FREEHIRE_BASE_URL`, `FREEHIRE_HEALTH_URL`, `FREEHIRE_USER_AGENT`, and `MAX_JD_CHARS_FOR_LLM` with their defaults; excluded from `pnpm check`).
 - **Manual password reset:** A CLI reset script is deferred. To reset the single owner password directly in PostgreSQL, generate an Argon2id hash with `@node-rs/argon2` and update `users` for `id = 1`, then clear active sessions:
 
   ```bash

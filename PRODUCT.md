@@ -21,8 +21,8 @@ Shortlist replaces fragmented spreadsheets, static HTML trackers, and scattered 
 ## Positioning
 
 - **Single-owner, self-hosted:** Zero telemetry, zero public signup, and API keys configured outside the UI.
-- **Multi-resume transparency:** Compares postings against uploaded PDF resumes (default limit 5), previews the contact-info-redacted text sent to the LLM (closing XML tags escaped when embedded in the prompt), and recommends one resume per job (or none) with plain-text reasoning and evidence.
-- **Unified pipeline:** One underlying status pipeline backing four views (Matches, Saved, Pipeline, Archive) plus a slim Matches summary strip (overdue follow-ups, active interviews, unreviewed matches, last run status); plus two utility views (Runs for discovery/retry history and Settings for resumes, preferences, and scoring status).
+- **Multi-resume transparency:** Compares postings against uploaded PDF resumes (default limit 5, configurable via `MAX_RESUMES`), previews the contact-info-redacted text sent to the LLM (closing XML tags escaped when embedded in the prompt), and recommends one resume per job (or none) with plain-text reasoning, minimum years required, and warning signs.
+- **Unified pipeline:** One underlying status pipeline backing four views (Matches, Saved, Pipeline, Archive) plus a slim Matches summary strip (overdue follow-ups, active interviews, unreviewed matches, last run status); plus two utility views (Runs for discovery/retry history and Settings for resumes, preferences, scoring status, and sign-out).
 
 ## Operating Context
 
