@@ -10,9 +10,10 @@ import {
 } from '@shortlist/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ExternalLink, RefreshCw, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ApiClientError, apiRequest } from '../../app/api-client.js';
 import { useOwnerTz } from '../../app/owner-tz.js';
+import { useDialogFocus } from '../../components/ui/useDialogFocus.js';
 import {
   formatShortDate,
   formatStatusLabel,
@@ -48,22 +49,18 @@ function formatRescoreError(error: unknown): string {
 export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProps) {
   const ownerTz = useOwnerTz();
   const queryClient = useQueryClient();
+  const drawerRef = useRef<HTMLElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [notesDraft, setNotesDraft] = useState<{ jobId: string; value: string } | null>(null);
   const [rescoreError, setRescoreError] = useState<{ jobId: string; message: string } | null>(null);
   const [patchError, setPatchError] = useState<{ jobId: string; message: string } | null>(null);
 
-  useEffect(() => {
-    if (!jobId) {
-      return;
-    }
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [jobId, onClose]);
+  useDialogFocus({
+    isOpen: Boolean(jobId),
+    dialogRef: drawerRef,
+    onClose,
+    initialFocusRef: closeButtonRef,
+  });
 
   const jobQuery = useQuery({
     queryKey: ['job', jobId],
@@ -150,9 +147,11 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
     <div className="fixed inset-0 z-40 flex justify-end">
       <div className="fixed inset-0 bg-ink/25" aria-hidden="true" onClick={onClose} />
       <aside
+        ref={drawerRef}
         role="dialog"
         aria-modal="true"
         aria-label={job ? `${job.title} details` : 'Job details'}
+        tabIndex={-1}
         className="relative z-10 flex h-full w-full flex-col border-l border-border bg-surface shadow-drawer sm:w-[560px]"
       >
         <header className="sticky top-0 z-10 border-b border-border bg-surface px-5 py-4">
@@ -205,6 +204,7 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
               )}
             </div>
             <button
+              ref={closeButtonRef}
               type="button"
               aria-label="Close job details"
               onClick={onClose}

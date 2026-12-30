@@ -111,4 +111,57 @@ describe('Modal', () => {
     await user.tab();
     expect(dialog).toHaveFocus();
   });
+
+  it('skips controls inside disabled fieldsets, ignores composing/prevented keys, and respects stacked dialogs', async () => {
+    const user = userEvent.setup();
+    const outerClose = vi.fn();
+    const innerClose = vi.fn();
+
+    render(
+      <div>
+        <Modal isOpen labelledBy="outer-title" onClose={outerClose}>
+          <h2 id="outer-title">Outer</h2>
+          <button type="button">Outer button</button>
+          <fieldset disabled>
+            <input aria-label="Disabled fieldset input" />
+          </fieldset>
+        </Modal>
+        <Modal isOpen labelledBy="inner-title" onClose={innerClose}>
+          <h2 id="inner-title">Inner</h2>
+          <button type="button">Inner first</button>
+          <fieldset disabled>
+            <button type="button">Ignored disabled</button>
+          </fieldset>
+          <button type="button">Inner last</button>
+        </Modal>
+      </div>,
+    );
+
+    const innerFirst = screen.getByRole('button', { name: 'Inner first' });
+    const innerLast = screen.getByRole('button', { name: 'Inner last' });
+    expect(innerFirst).toHaveFocus();
+
+    await user.tab();
+    expect(innerLast).toHaveFocus();
+    await user.tab();
+    expect(innerFirst).toHaveFocus();
+
+    const composingEscape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+    Object.defineProperty(composingEscape, 'isComposing', { value: true });
+    window.dispatchEvent(composingEscape);
+    expect(innerClose).not.toHaveBeenCalled();
+
+    const preventedEscape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
+    preventedEscape.preventDefault();
+    window.dispatchEvent(preventedEscape);
+    expect(innerClose).not.toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
+    expect(innerClose).toHaveBeenCalledTimes(1);
+    expect(outerClose).not.toHaveBeenCalled();
+  });
 });

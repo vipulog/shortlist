@@ -38,6 +38,11 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
     setErrors({});
   }
 
+  function handleClose() {
+    setErrors({});
+    onClose();
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors: FormErrors = {};
@@ -122,7 +127,7 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
       labelledBy="paste-jd-title"
       busy={isSubmitting}
       initialFocusRef={titleInputRef}
-      onClose={onClose}
+      onClose={handleClose}
       className="max-w-xl"
     >
       <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
@@ -138,7 +143,7 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
           type="button"
           aria-label="Close modal"
           disabled={isSubmitting}
-          onClick={onClose}
+          onClick={handleClose}
           className="rounded-md p-1.5 text-ink-secondary hover:bg-surface-subtle hover:text-ink disabled:opacity-50"
         >
           <X className="h-4 w-4" />
@@ -250,7 +255,7 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
           <button
             type="button"
             disabled={isSubmitting}
-            onClick={onClose}
+            onClick={handleClose}
             className="rounded-md border border-border-strong bg-surface px-3 py-1.5 text-dense font-medium text-ink hover:bg-surface-subtle disabled:opacity-50"
           >
             Cancel

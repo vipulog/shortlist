@@ -408,6 +408,66 @@ describe('JobsWorkspace', () => {
         jdText: 'Work on distributed storage.',
       });
     });
+
+    const drawer = await screen.findByRole('dialog', { name: /systems engineer details/i });
+    expect(drawer.contains(document.activeElement)).toBe(true);
+    expect(pasteButtons[0]).not.toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: /systems engineer details/i })).toBeNull();
+  });
+
+  it('clears stale validation errors when Paste JD modal is closed and reopened', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === '/api/auth/me') {
+          return jsonResponse({
+            userId: 1,
+            email: 'owner@example.com',
+            llmConfigured: true,
+            ownerTz: 'Asia/Kolkata',
+          });
+        }
+        if (url.startsWith('/api/views/summary')) {
+          return jsonResponse({
+            overdueFollowUps: 0,
+            activeInterviews: 0,
+            unreviewedMatches: 0,
+            lastRun: null,
+          });
+        }
+        if (url.startsWith('/api/resumes')) {
+          return jsonResponse([]);
+        }
+        if (url.startsWith('/api/preferences')) {
+          return jsonResponse({
+            targetSearchPhrases: ['systems'],
+            country: 'in',
+            excludedTitleWords: [],
+            freehireSourceTypes: ['ats'],
+            freehireOpenWithinDays: 14,
+            freehireCountriesOnly: false,
+            updatedAt: '2026-12-27T00:00:00.000Z',
+            runLimits: { maxFetchedPerRun: 500, maxJobsScoredPerRun: 50, maxPagesPerPhrase: 3 },
+            resumeLimits: { maxResumes: 5, maxResumeBytes: 5_242_880, maxResumeChars: 6000 },
+          });
+        }
+        return jsonResponse({ items: [], total: 0, limit: 50, offset: 0 });
+      }),
+    );
+
+    renderWorkspace('matches');
+    const pasteButtons = await screen.findAllByRole('button', { name: /paste jd/i });
+    await user.click(pasteButtons[0]!);
+    await user.click(screen.getByRole('button', { name: /save posting/i }));
+    expect(await screen.findByText('Title is required.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(pasteButtons[0]!);
+    expect(screen.queryByText('Title is required.')).toBeNull();
   });
 
   it('passes filter and sort selections to GET /api/jobs', async () => {
