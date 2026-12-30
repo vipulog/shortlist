@@ -29,5 +29,5 @@ Mount static `/runs/retry-failed` before `/runs/:id` (under `/api/ingest`):
 
 - `POST /api/ingest/runs` -> `202 { runId }` or `409`
 - `POST /api/ingest/runs/retry-failed` -> `202 { runId }` or `409`
-- `GET /api/ingest/runs` -> `200 IngestRunDto[]`
+- `GET /api/ingest/runs` -> `200 IngestRunDto[]` (latest 50, ordered `started_at DESC, id DESC`; no `limit` query param)
 - `GET /api/ingest/runs/:id` -> `200 IngestRunDto`, `400` invalid UUID, `404` missing run
