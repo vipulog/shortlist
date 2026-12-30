@@ -242,6 +242,33 @@ describe('resumes integration', () => {
     expect(corruptPdf.status).toBe(422);
     expect(corruptPdf.body.error.code).toBe('UNPROCESSABLE_ENTITY');
 
+    // Valid header/xref/catalog that opens via getDocumentProxy and getMeta, then fails in extractText.
+    const postOpenCorruptPdf = (() => {
+      const objects = [
+        '<< /Type /Catalog /Pages 2 0 R >>',
+        '<< /Type /Pages /Kids [99 0 R] /Count 1 >>',
+      ];
+      let out = '%PDF-1.4\n';
+      const offsets = [0];
+      for (let i = 0; i < objects.length; i += 1) {
+        offsets.push(Buffer.byteLength(out, 'binary'));
+        out += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`;
+      }
+      const xrefPos = Buffer.byteLength(out, 'binary');
+      out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+      for (let i = 1; i <= objects.length; i += 1) {
+        out += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+      }
+      out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`;
+      return Buffer.from(out, 'binary');
+    })();
+    const postOpenCorrupt = await req
+      .post('/api/resumes')
+      .field('label', 'Post-open Corrupt PDF')
+      .attach('file', postOpenCorruptPdf, 'post-open-corrupt.pdf');
+    expect(postOpenCorrupt.status).toBe(422);
+    expect(postOpenCorrupt.body.error.code).toBe('UNPROCESSABLE_ENTITY');
+
     const { resumesDir, tmpDir } = getStoragePaths(dataDir);
     expect(await fs.readdir(resumesDir)).toHaveLength(0);
     expect(await fs.readdir(tmpDir)).toHaveLength(0);
