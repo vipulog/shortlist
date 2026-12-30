@@ -7,7 +7,7 @@ Protect the single-owner Shortlist workspace with one-time setup, password login
 ## Requirements
 
 - **Single owner:** Account creation is locked to `users(id = 1)`. Creating `users(id = 1)` and default `preferences(id = 1)` happens in one database transaction; concurrent or repeat setup returns `409 CONFLICT`.
-- **Passwords:** Hash and verify with `@node-rs/argon2`. Normalize email to lowercase on write and lookup (`/setup` and `/login` accept a trimmed valid email, max 320 chars). Setup password length is `8..128` characters.
+- **Passwords:** Hash and verify with `@node-rs/argon2`. Normalize email to lowercase on write and lookup (`/setup` and `/login` accept a trimmed valid email, max 320 chars). Setup password length is `8..128` characters. Login password length is `1..128` characters.
 - **Sessions:** Opaque random 32-byte base64url tokens stored as SHA-256 hex hashes in `sessions` with a 30-day absolute expiry.
 - **Cookie:** `shortlist_session` with `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=2592000`, and `Secure` gated by `COOKIE_SECURE`.
 - **Endpoints (`/api/auth`):**
