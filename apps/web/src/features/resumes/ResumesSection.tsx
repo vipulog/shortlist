@@ -22,6 +22,17 @@ function formatMaxResumeBytes(bytes: number): string {
   return bytes % megabytes === 0 ? `${bytes / megabytes} MB` : formatBytes(bytes);
 }
 
+function getLimitsErrorMessage(error: unknown): string {
+  if (error instanceof ApiClientError) {
+    const message = error.message.trim();
+    return message ? `Could not load resume limits: ${message}` : 'Could not load resume limits.';
+  }
+  if (error instanceof TypeError) {
+    return 'Could not load resume limits. You appear to be offline or the server is unreachable.';
+  }
+  return 'Could not load resume limits.';
+}
+
 type DeleteModalProps = {
   resume: ResumeDto;
   deleting: boolean;
@@ -111,6 +122,14 @@ export function ResumesSection() {
     preferencesQuery.isError || (!preferencesQuery.isLoading && resumeLimits === null);
   const atLimit = maxResumes !== null && resumes.length >= maxResumes;
   const uploadDisabled = uploading || maxResumes === null || atLimit;
+  const uploadDisabledReason =
+    atLimit && maxResumes !== null
+      ? `Maximum of ${maxResumes} resumes reached. Delete or replace an existing resume to make changes.`
+      : maxResumes === null && limitsError
+        ? 'Uploads are disabled until resume limits can be loaded.'
+        : maxResumes === null && preferencesQuery.isLoading
+          ? 'Loading resume limits… Uploads will be enabled once loaded.'
+          : null;
 
   async function invalidateResumeDependents() {
     await Promise.all([
@@ -124,7 +143,18 @@ export function ResumesSection() {
     event.preventDefault();
     setUploadError(null);
 
-    if (maxResumes === null || atLimit) {
+    if (maxResumes === null) {
+      setUploadError(
+        limitsError
+          ? 'Cannot upload right now because resume limits could not be loaded. Use Retry above and try again.'
+          : 'Cannot upload yet while resume limits are loading. Try again in a moment.',
+      );
+      return;
+    }
+    if (atLimit) {
+      setUploadError(
+        `Maximum of ${maxResumes} resumes reached. Delete or replace an existing resume before uploading another.`,
+      );
       return;
     }
     if (!uploadLabel.trim()) {
@@ -261,7 +291,7 @@ export function ResumesSection() {
           role="alert"
           className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger bg-danger-tint px-3 py-2 text-dense text-danger"
         >
-          <p className="whitespace-pre-wrap">Could not load resume limits.</p>
+          <p className="whitespace-pre-wrap">{getLimitsErrorMessage(preferencesQuery.error)}</p>
           <button
             type="button"
             onClick={() => void preferencesQuery.refetch()}
@@ -321,6 +351,7 @@ export function ResumesSection() {
           <button
             type="submit"
             disabled={uploadDisabled}
+            aria-describedby={uploadDisabledReason ? 'resume-upload-status' : undefined}
             className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-accent px-3 text-dense font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
@@ -328,10 +359,9 @@ export function ResumesSection() {
           </button>
         </div>
 
-        {atLimit && maxResumes !== null ? (
-          <p className="mt-2 text-label text-ink-secondary">
-            Maximum of {maxResumes} resumes reached. Delete or replace an existing resume to make
-            changes.
+        {uploadDisabledReason ? (
+          <p id="resume-upload-status" className="mt-2 text-label text-ink-secondary">
+            {uploadDisabledReason}
           </p>
         ) : null}
 
