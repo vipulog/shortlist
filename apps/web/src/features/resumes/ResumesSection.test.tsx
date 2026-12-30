@@ -15,7 +15,7 @@ const DEFAULT_PREFS: PreferencesDto = {
   freehireCountriesOnly: false,
   updatedAt: '2026-12-28T10:00:00.000Z',
   runLimits: { maxFetchedPerRun: 500, maxJobsScoredPerRun: 50, maxPagesPerPhrase: 3 },
-  resumeLimits: { maxResumes: 5 },
+  resumeLimits: { maxResumes: 5, maxResumeBytes: 5_242_880, maxResumeChars: 6000 },
 };
 
 const SAMPLE_RESUME: ResumeDto = {
@@ -163,7 +163,10 @@ describe('ResumesSection', () => {
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
         if (String(input) === '/api/preferences') {
-          return jsonResponse({ ...DEFAULT_PREFS, resumeLimits: { maxResumes: 2 } });
+          return jsonResponse({
+            ...DEFAULT_PREFS,
+            resumeLimits: { ...DEFAULT_PREFS.resumeLimits, maxResumes: 2 },
+          });
         }
         return jsonResponse([SAMPLE_RESUME, secondResume]);
       }),
@@ -193,7 +196,10 @@ describe('ResumesSection', () => {
               500,
             );
           }
-          return jsonResponse({ ...DEFAULT_PREFS, resumeLimits: { maxResumes: 3 } });
+          return jsonResponse({
+            ...DEFAULT_PREFS,
+            resumeLimits: { ...DEFAULT_PREFS.resumeLimits, maxResumes: 3 },
+          });
         }
         return jsonResponse([]);
       }),
@@ -209,5 +215,32 @@ describe('ResumesSection', () => {
     expect(await screen.findByText('0 / 3')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Upload PDF' })).toBeEnabled();
     expect(prefsCalls).toBe(2);
+  });
+
+  it('formats custom maxResumeBytes and maxResumeChars in upload guidance', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === '/api/preferences') {
+          return jsonResponse({
+            ...DEFAULT_PREFS,
+            resumeLimits: {
+              maxResumes: 4,
+              maxResumeBytes: 2_621_440,
+              maxResumeChars: 8500,
+            },
+          });
+        }
+        return jsonResponse([]);
+      }),
+    );
+
+    renderResumesSection();
+
+    expect(
+      await screen.findByText(
+        'Upload up to 4 text-based PDFs (2.50 MB, 10 pages max). Contact info is redacted and text is capped at 8,500 characters before scoring.',
+      ),
+    ).toBeInTheDocument();
   });
 });

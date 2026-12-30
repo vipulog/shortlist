@@ -37,6 +37,8 @@ function buildPreferencesTestApp(overrides: Partial<Record<string, string>> = {}
       },
       {
         maxResumes: config.maxResumes,
+        maxResumeBytes: config.maxResumeBytes,
+        maxResumeChars: config.maxResumeChars,
       },
     ),
   );
@@ -73,6 +75,8 @@ describe('preferences integration', () => {
       },
       resumeLimits: {
         maxResumes: 5,
+        maxResumeBytes: 5_242_880,
+        maxResumeChars: 6000,
       },
     });
     expect(typeof res.body.updatedAt).toBe('string');
@@ -87,6 +91,8 @@ describe('preferences integration', () => {
       MAX_JOBS_SCORED_PER_RUN: '25',
       MAX_PAGES_PER_PHRASE: '2',
       MAX_RESUMES: '3',
+      MAX_RESUME_BYTES: '2097152',
+      MAX_RESUME_CHARS: '8000',
     });
     const req = createTestRequest(app);
 
@@ -113,6 +119,8 @@ describe('preferences integration', () => {
       },
       resumeLimits: {
         maxResumes: 3,
+        maxResumeBytes: 2_097_152,
+        maxResumeChars: 8000,
       },
     });
 

@@ -68,7 +68,7 @@ function createDbAdapters() {
         freehireCountriesOnly: false,
         updatedAt: new Date().toISOString(),
         runLimits: { maxFetchedPerRun: 500, maxJobsScoredPerRun: 50, maxPagesPerPhrase: 3 },
-        resumeLimits: { maxResumes: 5 },
+        resumeLimits: { maxResumes: 5, maxResumeBytes: 5_242_880, maxResumeChars: 6000 },
       };
     }
     return {
@@ -80,7 +80,7 @@ function createDbAdapters() {
       freehireCountriesOnly: row.freehire_countries_only,
       updatedAt: row.updated_at.toISOString(),
       runLimits: { maxFetchedPerRun: 500, maxJobsScoredPerRun: 50, maxPagesPerPhrase: 3 },
-      resumeLimits: { maxResumes: 5 },
+      resumeLimits: { maxResumes: 5, maxResumeBytes: 5_242_880, maxResumeChars: 6000 },
     };
   }
 

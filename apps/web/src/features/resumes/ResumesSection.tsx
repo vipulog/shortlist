@@ -15,6 +15,11 @@ function formatBytes(bytes: number): string {
   return `${(kb / 1024).toFixed(2)} MB`;
 }
 
+function formatMaxResumeBytes(bytes: number): string {
+  const megabytes = 1024 * 1024;
+  return bytes % megabytes === 0 ? `${bytes / megabytes} MB` : formatBytes(bytes);
+}
+
 function formatDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {
@@ -125,9 +130,10 @@ export function ResumesSection() {
   });
 
   const resumes = resumesQuery.data ?? [];
-  const maxResumes = preferencesQuery.data?.resumeLimits.maxResumes ?? null;
+  const resumeLimits = preferencesQuery.data?.resumeLimits ?? null;
+  const maxResumes = resumeLimits?.maxResumes ?? null;
   const limitsError =
-    preferencesQuery.isError || (!preferencesQuery.isLoading && maxResumes === null);
+    preferencesQuery.isError || (!preferencesQuery.isLoading && resumeLimits === null);
   const atLimit = maxResumes !== null && resumes.length >= maxResumes;
   const uploadDisabled = uploading || maxResumes === null || atLimit;
 
@@ -265,9 +271,9 @@ export function ResumesSection() {
             Resumes
           </h2>
           <p className="mt-1 text-dense text-ink-secondary">
-            {maxResumes !== null
-              ? `Upload up to ${maxResumes} text-based PDFs (5 MB, 10 pages max). Contact info is redacted and text is capped at 6,000 characters before scoring.`
-              : 'Upload text-based PDFs (5 MB, 10 pages max). Contact info is redacted and text is capped at 6,000 characters before scoring.'}
+            {resumeLimits
+              ? `Upload up to ${resumeLimits.maxResumes} text-based PDFs (${formatMaxResumeBytes(resumeLimits.maxResumeBytes)}, 10 pages max). Contact info is redacted and text is capped at ${resumeLimits.maxResumeChars.toLocaleString()} characters before scoring.`
+              : 'Upload text-based PDFs (10 pages max). Contact info is redacted before scoring.'}
           </p>
         </div>
         <span className="rounded-sm bg-surface-subtle px-2 py-0.5 font-mono text-label text-ink-secondary tabular-nums">

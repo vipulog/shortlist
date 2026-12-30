@@ -22,6 +22,8 @@ const DEFAULT_PREFS: PreferencesDto = {
   },
   resumeLimits: {
     maxResumes: 5,
+    maxResumeBytes: 5_242_880,
+    maxResumeChars: 6000,
   },
 };
 

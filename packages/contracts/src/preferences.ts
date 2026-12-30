@@ -23,6 +23,8 @@ export type RunLimitsDto = z.infer<typeof runLimitsSchema>;
 
 export const resumeLimitsSchema = z.object({
   maxResumes: z.number().int().positive(),
+  maxResumeBytes: z.number().int().positive(),
+  maxResumeChars: z.number().int().positive(),
 });
 export type ResumeLimitsDto = z.infer<typeof resumeLimitsSchema>;
 
