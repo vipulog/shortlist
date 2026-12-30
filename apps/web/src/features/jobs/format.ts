@@ -113,10 +113,6 @@ export function formatShortDate(iso: string | null | undefined, timeZone?: strin
   return formatShortDateInTimeZone(iso, timeZone);
 }
 
-export function getLocalTodayIso(now: Date = new Date()): string {
-  return getTodayIsoInTimeZone(undefined, now);
-}
-
 export function isFollowUpOverdue(
   followUpDate: string | null,
   todayIso: string = getTodayIsoInTimeZone(),
