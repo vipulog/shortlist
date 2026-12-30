@@ -135,11 +135,17 @@ export function createAppRuntime(deps: AppDeps): AppRuntime {
   app.use(
     '/api/preferences',
     requireAuth,
-    createPreferencesRouter(deps.pool, {
-      maxFetchedPerRun: deps.config.maxFetchedPerRun,
-      maxJobsScoredPerRun: deps.config.maxJobsScoredPerRun,
-      maxPagesPerPhrase: deps.config.maxPagesPerPhrase,
-    }),
+    createPreferencesRouter(
+      deps.pool,
+      {
+        maxFetchedPerRun: deps.config.maxFetchedPerRun,
+        maxJobsScoredPerRun: deps.config.maxJobsScoredPerRun,
+        maxPagesPerPhrase: deps.config.maxPagesPerPhrase,
+      },
+      {
+        maxResumes: deps.config.maxResumes,
+      },
+    ),
   );
 
   // Static POST /api/jobs/manual must be registered before /api/jobs/:id.

@@ -21,8 +21,14 @@ export const runLimitsSchema = z.object({
 });
 export type RunLimitsDto = z.infer<typeof runLimitsSchema>;
 
+export const resumeLimitsSchema = z.object({
+  maxResumes: z.number().int().positive(),
+});
+export type ResumeLimitsDto = z.infer<typeof resumeLimitsSchema>;
+
 export const preferencesSchema = updatePreferencesSchema.extend({
   updatedAt: z.string(),
   runLimits: runLimitsSchema,
+  resumeLimits: resumeLimitsSchema,
 });
 export type PreferencesDto = z.infer<typeof preferencesSchema>;

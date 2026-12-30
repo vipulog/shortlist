@@ -1,10 +1,8 @@
-import type { ResumeDto } from '@shortlist/contracts';
+import type { PreferencesDto, ResumeDto } from '@shortlist/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Eye, EyeOff, FileText, Pencil, Trash2, Upload } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiClientError, apiRequest } from '../../app/api-client.js';
-
-const MAX_RESUMES = 5;
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) {
@@ -121,8 +119,17 @@ export function ResumesSection() {
     queryFn: () => apiRequest<ResumeDto[]>('/api/resumes'),
   });
 
+  const preferencesQuery = useQuery({
+    queryKey: ['preferences'],
+    queryFn: () => apiRequest<PreferencesDto>('/api/preferences'),
+  });
+
   const resumes = resumesQuery.data ?? [];
-  const atLimit = resumes.length >= MAX_RESUMES;
+  const maxResumes = preferencesQuery.data?.resumeLimits.maxResumes ?? null;
+  const limitsError =
+    preferencesQuery.isError || (!preferencesQuery.isLoading && maxResumes === null);
+  const atLimit = maxResumes !== null && resumes.length >= maxResumes;
+  const uploadDisabled = uploading || maxResumes === null || atLimit;
 
   async function invalidateResumeDependents() {
     await Promise.all([
@@ -136,6 +143,9 @@ export function ResumesSection() {
     event.preventDefault();
     setUploadError(null);
 
+    if (maxResumes === null || atLimit) {
+      return;
+    }
     if (!uploadLabel.trim()) {
       setUploadError('Enter a label for this resume.');
       return;
@@ -255,14 +265,31 @@ export function ResumesSection() {
             Resumes
           </h2>
           <p className="mt-1 text-dense text-ink-secondary">
-            Upload up to {MAX_RESUMES} text-based PDFs (5 MB, 10 pages max). Contact info is
-            redacted and text is capped at 6,000 characters before scoring.
+            {maxResumes !== null
+              ? `Upload up to ${maxResumes} text-based PDFs (5 MB, 10 pages max). Contact info is redacted and text is capped at 6,000 characters before scoring.`
+              : 'Upload text-based PDFs (5 MB, 10 pages max). Contact info is redacted and text is capped at 6,000 characters before scoring.'}
           </p>
         </div>
         <span className="rounded-sm bg-surface-subtle px-2 py-0.5 font-mono text-label text-ink-secondary tabular-nums">
-          {resumes.length} / {MAX_RESUMES}
+          {resumes.length} / {maxResumes ?? '—'}
         </span>
       </div>
+
+      {limitsError ? (
+        <div
+          role="alert"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger bg-danger-tint px-3 py-2 text-dense text-danger"
+        >
+          <p className="whitespace-pre-wrap">Could not load resume limits.</p>
+          <button
+            type="button"
+            onClick={() => void preferencesQuery.refetch()}
+            className="rounded-md border border-danger/40 bg-surface px-2.5 py-1 text-label font-medium text-danger hover:bg-danger-tint"
+          >
+            Retry
+          </button>
+        </div>
+      ) : null}
 
       {deleteError ? (
         <div
@@ -289,7 +316,7 @@ export function ResumesSection() {
               maxLength={120}
               placeholder="e.g. Backend Engineer"
               value={uploadLabel}
-              disabled={uploading || atLimit}
+              disabled={uploadDisabled}
               onChange={(event) => setUploadLabel(event.target.value)}
               className="mt-1 block h-8 w-full rounded-md border border-border-strong bg-surface px-2.5 text-dense text-ink disabled:bg-surface-muted"
             />
@@ -304,7 +331,7 @@ export function ResumesSection() {
               id="resume-upload-file"
               type="file"
               accept="application/pdf,.pdf"
-              disabled={uploading || atLimit}
+              disabled={uploadDisabled}
               onChange={(event) => setUploadFile(event.target.files?.[0] ?? null)}
               className="mt-1 block h-8 w-full rounded-md border border-border-strong bg-surface px-2 py-1 text-dense text-ink file:mr-2 file:rounded-sm file:border-0 file:bg-surface-subtle file:px-2 file:py-0.5 file:text-label file:font-medium file:text-ink disabled:bg-surface-muted"
             />
@@ -312,7 +339,7 @@ export function ResumesSection() {
 
           <button
             type="submit"
-            disabled={uploading || atLimit}
+            disabled={uploadDisabled}
             className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-accent px-3 text-dense font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
@@ -320,9 +347,9 @@ export function ResumesSection() {
           </button>
         </div>
 
-        {atLimit ? (
+        {atLimit && maxResumes !== null ? (
           <p className="mt-2 text-label text-ink-secondary">
-            Maximum of {MAX_RESUMES} resumes reached. Delete or replace an existing resume to make
+            Maximum of {maxResumes} resumes reached. Delete or replace an existing resume to make
             changes.
           </p>
         ) : null}

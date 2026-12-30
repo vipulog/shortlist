@@ -132,6 +132,7 @@ describe('JobsWorkspace', () => {
       freehireCountriesOnly: false,
       updatedAt: '2026-12-27T00:00:00.000Z',
       runLimits: { maxFetchedPerRun: 500, maxJobsScoredPerRun: 50, maxPagesPerPhrase: 3 },
+      resumeLimits: { maxResumes: 5 },
     };
 
     vi.stubGlobal(
@@ -198,6 +199,7 @@ describe('JobsWorkspace', () => {
       freehireCountriesOnly: false,
       updatedAt: '2026-12-27T00:00:00.000Z',
       runLimits: { maxFetchedPerRun: 500, maxJobsScoredPerRun: 50, maxPagesPerPhrase: 3 },
+      resumeLimits: { maxResumes: 5 },
     };
 
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

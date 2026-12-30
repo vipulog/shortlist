@@ -20,6 +20,9 @@ const DEFAULT_PREFS: PreferencesDto = {
     maxJobsScoredPerRun: 50,
     maxPagesPerPhrase: 3,
   },
+  resumeLimits: {
+    maxResumes: 5,
+  },
 };
 
 function makeRun(overrides: Partial<IngestRunDto> = {}): IngestRunDto {

@@ -6,7 +6,7 @@ import {
 } from '@shortlist/contracts';
 import type pg from 'pg';
 
-export type StoredPreferences = Omit<PreferencesDto, 'runLimits'>;
+export type StoredPreferences = Omit<PreferencesDto, 'runLimits' | 'resumeLimits'>;
 
 type PreferencesRow = {
   target_search_phrases: string[];

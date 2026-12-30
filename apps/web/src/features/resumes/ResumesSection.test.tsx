@@ -1,10 +1,22 @@
 import '@testing-library/jest-dom/vitest';
-import type { ResumeDto } from '@shortlist/contracts';
+import type { PreferencesDto, ResumeDto } from '@shortlist/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ResumesSection } from './ResumesSection.js';
+
+const DEFAULT_PREFS: PreferencesDto = {
+  targetSearchPhrases: [],
+  country: 'in',
+  excludedTitleWords: [],
+  freehireSourceTypes: ['ats', 'company'],
+  freehireOpenWithinDays: 14,
+  freehireCountriesOnly: false,
+  updatedAt: '2026-12-28T10:00:00.000Z',
+  runLimits: { maxFetchedPerRun: 500, maxJobsScoredPerRun: 50, maxPagesPerPhrase: 3 },
+  resumeLimits: { maxResumes: 5 },
+};
 
 const SAMPLE_RESUME: ResumeDto = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -17,6 +29,13 @@ const SAMPLE_RESUME: ResumeDto = {
   createdAt: '2026-12-28T10:00:00.000Z',
   updatedAt: '2026-12-28T10:00:00.000Z',
 };
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
 
 function renderResumesSection() {
   const queryClient = new QueryClient({
@@ -39,13 +58,12 @@ describe('ResumesSection', () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       'fetch',
-      vi.fn(
-        async () =>
-          new Response(JSON.stringify([SAMPLE_RESUME]), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-      ),
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === '/api/preferences') {
+          return jsonResponse(DEFAULT_PREFS);
+        }
+        return jsonResponse([SAMPLE_RESUME]);
+      }),
     );
 
     renderResumesSection();
@@ -66,28 +84,29 @@ describe('ResumesSection', () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input) === '/api/preferences') {
+          return jsonResponse(DEFAULT_PREFS);
+        }
         if (init?.method === 'POST') {
-          return new Response(
-            JSON.stringify({
+          return jsonResponse(
+            {
               error: {
                 code: 'UNPROCESSABLE_ENTITY',
                 message:
                   'This PDF contains fewer than 200 readable characters and likely has poor ATS support.',
               },
-            }),
-            { status: 422, headers: { 'Content-Type': 'application/json' } },
+            },
+            422,
           );
         }
-        return new Response(JSON.stringify([]), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
+        return jsonResponse([]);
       }),
     );
 
     renderResumesSection();
     await screen.findByText(/No resumes uploaded yet/i);
+    await screen.findByText('0 / 5');
 
     await user.type(screen.getByLabelText('Resume label'), 'Scanned CV');
     const file = new File(['%PDF-1.4\nempty'], 'scan.pdf', { type: 'application/pdf' });
@@ -100,15 +119,15 @@ describe('ResumesSection', () => {
   it('requires confirmation modal before deleting a resume', async () => {
     const user = userEvent.setup();
     let deleted = false;
-    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === '/api/preferences') {
+        return jsonResponse(DEFAULT_PREFS);
+      }
       if (init?.method === 'DELETE') {
         deleted = true;
         return new Response(null, { status: 204 });
       }
-      return new Response(JSON.stringify(deleted ? [] : [SAMPLE_RESUME]), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
+      return jsonResponse(deleted ? [] : [SAMPLE_RESUME]);
     });
     vi.stubGlobal('fetch', fetchMock);
 
@@ -131,5 +150,64 @@ describe('ResumesSection', () => {
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete resume' }),
     );
     expect(await screen.findByText(/No resumes uploaded yet/i)).toBeInTheDocument();
+  });
+
+  it('gates uploads and updates copy using resumeLimits.maxResumes from preferences', async () => {
+    const secondResume: ResumeDto = {
+      ...SAMPLE_RESUME,
+      id: '22222222-2222-4222-8222-222222222222',
+      label: 'Platform Resume',
+      originalFilename: 'platform.pdf',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === '/api/preferences') {
+          return jsonResponse({ ...DEFAULT_PREFS, resumeLimits: { maxResumes: 2 } });
+        }
+        return jsonResponse([SAMPLE_RESUME, secondResume]);
+      }),
+    );
+
+    renderResumesSection();
+
+    expect(await screen.findByText('2 / 2')).toBeInTheDocument();
+    expect(screen.getByText(/Upload up to 2 text-based PDFs/i)).toBeInTheDocument();
+    expect(screen.getByText(/Maximum of 2 resumes reached/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('Resume label')).toBeDisabled();
+    expect(screen.getByLabelText('PDF file')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Upload PDF' })).toBeDisabled();
+  });
+
+  it('shows retry alert and disables upload when resume limits fail to load', async () => {
+    const user = userEvent.setup();
+    let prefsCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === '/api/preferences') {
+          prefsCalls += 1;
+          if (prefsCalls === 1) {
+            return jsonResponse(
+              { error: { code: 'INTERNAL_ERROR', message: 'Prefs unavailable' } },
+              500,
+            );
+          }
+          return jsonResponse({ ...DEFAULT_PREFS, resumeLimits: { maxResumes: 3 } });
+        }
+        return jsonResponse([]);
+      }),
+    );
+
+    renderResumesSection();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load resume limits.');
+    expect(screen.getByText('0 / —')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Upload PDF' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('0 / 3')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Upload PDF' })).toBeEnabled();
+    expect(prefsCalls).toBe(2);
   });
 });

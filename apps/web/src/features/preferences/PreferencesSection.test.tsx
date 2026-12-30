@@ -15,6 +15,7 @@ const INITIAL_PREFS: PreferencesDto = {
   freehireCountriesOnly: false,
   updatedAt: '2026-12-28T10:00:00.000Z',
   runLimits: { maxFetchedPerRun: 500, maxJobsScoredPerRun: 50, maxPagesPerPhrase: 3 },
+  resumeLimits: { maxResumes: 5 },
 };
 
 function renderPreferences() {
@@ -48,6 +49,7 @@ describe('PreferencesSection', () => {
               ...(submittedBody as object),
               updatedAt: '2026-12-28T11:00:00.000Z',
               runLimits: INITIAL_PREFS.runLimits,
+              resumeLimits: INITIAL_PREFS.resumeLimits,
             }),
             { status: 200, headers: { 'Content-Type': 'application/json' } },
           );

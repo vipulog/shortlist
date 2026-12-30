@@ -28,11 +28,17 @@ function buildPreferencesTestApp(overrides: Partial<Record<string, string>> = {}
   app.use(createCsrfGuard(config.appOrigins));
   app.use(
     '/api/preferences',
-    createPreferencesRouter(pool, {
-      maxFetchedPerRun: config.maxFetchedPerRun,
-      maxJobsScoredPerRun: config.maxJobsScoredPerRun,
-      maxPagesPerPhrase: config.maxPagesPerPhrase,
-    }),
+    createPreferencesRouter(
+      pool,
+      {
+        maxFetchedPerRun: config.maxFetchedPerRun,
+        maxJobsScoredPerRun: config.maxJobsScoredPerRun,
+        maxPagesPerPhrase: config.maxPagesPerPhrase,
+      },
+      {
+        maxResumes: config.maxResumes,
+      },
+    ),
   );
   app.use(createErrorHandler(logger));
   return app;
@@ -65,6 +71,9 @@ describe('preferences integration', () => {
         maxJobsScoredPerRun: 50,
         maxPagesPerPhrase: 3,
       },
+      resumeLimits: {
+        maxResumes: 5,
+      },
     });
     expect(typeof res.body.updatedAt).toBe('string');
 
@@ -77,6 +86,7 @@ describe('preferences integration', () => {
       MAX_FETCHED_PER_RUN: '300',
       MAX_JOBS_SCORED_PER_RUN: '25',
       MAX_PAGES_PER_PHRASE: '2',
+      MAX_RESUMES: '3',
     });
     const req = createTestRequest(app);
 
@@ -100,6 +110,9 @@ describe('preferences integration', () => {
         maxFetchedPerRun: 300,
         maxJobsScoredPerRun: 25,
         maxPagesPerPhrase: 2,
+      },
+      resumeLimits: {
+        maxResumes: 3,
       },
     });
 
