@@ -1,7 +1,8 @@
 import type { JobDetailDto } from '@shortlist/contracts';
 import { X } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { ApiClientError, apiRequest } from '../../app/api-client.js';
+import { Modal } from '../../components/ui/Modal.js';
 import { isSafeHttpUrl } from './format.js';
 
 export type PasteJdModalProps = {
@@ -26,19 +27,6 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
   const [jdText, setJdText] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
-
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !isSubmitting) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isSubmitting, onClose]);
 
   if (!isOpen) {
     return null;
@@ -132,163 +120,151 @@ export function PasteJdModal({ isOpen, onClose, onSubmitted }: PasteJdModalProps
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/25 p-4"
-      onClick={() => {
-        if (!isSubmitting) {
-          onClose();
-        }
-      }}
+    <Modal
+      isOpen={isOpen}
+      labelledBy="paste-jd-title"
+      busy={isSubmitting}
+      onClose={onClose}
+      className="max-w-xl"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="paste-jd-title"
-        className="w-full max-w-xl rounded-lg border border-border bg-surface shadow-popover"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
-          <div>
-            <h2 id="paste-jd-title" className="text-section-title font-semibold text-ink">
-              Paste JD
-            </h2>
-            <p className="text-label text-ink-secondary">
-              Add a posting directly. Manual entries bypass title exclusions.
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label="Close modal"
-            disabled={isSubmitting}
-            onClick={onClose}
-            className="rounded-md p-1.5 text-ink-secondary hover:bg-surface-subtle hover:text-ink disabled:opacity-50"
+      <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+        <div>
+          <h2 id="paste-jd-title" className="text-section-title font-semibold text-ink">
+            Paste JD
+          </h2>
+          <p className="text-label text-ink-secondary">
+            Add a posting directly. Manual entries bypass title exclusions.
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label="Close modal"
+          disabled={isSubmitting}
+          onClick={onClose}
+          className="rounded-md p-1.5 text-ink-secondary hover:bg-surface-subtle hover:text-ink disabled:opacity-50"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4 px-5 py-4" noValidate>
+        {errors.form ? (
+          <div
+            role="alert"
+            className="rounded-md border border-danger bg-danger-tint px-3 py-2 text-dense text-danger"
           >
-            <X className="h-4 w-4" />
-          </button>
+            {errors.form}
+          </div>
+        ) : null}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="manual-job-title" className="block text-label font-medium text-ink">
+              Title
+            </label>
+            <input
+              id="manual-job-title"
+              name="title"
+              type="text"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              required
+              className="mt-1 h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
+              placeholder="Backend Engineer"
+            />
+            {errors.title ? <p className="mt-1 text-label text-danger">{errors.title}</p> : null}
+          </div>
+
+          <div>
+            <label htmlFor="manual-job-company" className="block text-label font-medium text-ink">
+              Company
+            </label>
+            <input
+              id="manual-job-company"
+              name="company"
+              type="text"
+              value={company}
+              onChange={(event) => setCompany(event.target.value)}
+              required
+              className="mt-1 h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
+              placeholder="Acme Corp"
+            />
+            {errors.company ? (
+              <p className="mt-1 text-label text-danger">{errors.company}</p>
+            ) : null}
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 px-5 py-4" noValidate>
-          {errors.form ? (
-            <div
-              role="alert"
-              className="rounded-md border border-danger bg-danger-tint px-3 py-2 text-dense text-danger"
-            >
-              {errors.form}
-            </div>
-          ) : null}
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="manual-job-title" className="block text-label font-medium text-ink">
-                Title
-              </label>
-              <input
-                id="manual-job-title"
-                name="title"
-                type="text"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                required
-                className="mt-1 h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
-                placeholder="Backend Engineer"
-              />
-              {errors.title ? <p className="mt-1 text-label text-danger">{errors.title}</p> : null}
-            </div>
-
-            <div>
-              <label htmlFor="manual-job-company" className="block text-label font-medium text-ink">
-                Company
-              </label>
-              <input
-                id="manual-job-company"
-                name="company"
-                type="text"
-                value={company}
-                onChange={(event) => setCompany(event.target.value)}
-                required
-                className="mt-1 h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
-                placeholder="Acme Corp"
-              />
-              {errors.company ? (
-                <p className="mt-1 text-label text-danger">{errors.company}</p>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="manual-job-location"
-                className="block text-label font-medium text-ink"
-              >
-                Location <span className="text-ink-muted">(optional)</span>
-              </label>
-              <input
-                id="manual-job-location"
-                name="location"
-                type="text"
-                value={location}
-                onChange={(event) => setLocation(event.target.value)}
-                className="mt-1 h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
-                placeholder="Bengaluru / Remote"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="manual-job-url" className="block text-label font-medium text-ink">
-                Posting URL <span className="text-ink-muted">(optional)</span>
-              </label>
-              <input
-                id="manual-job-url"
-                name="canonicalUrl"
-                type="url"
-                value={canonicalUrl}
-                onChange={(event) => setCanonicalUrl(event.target.value)}
-                className="mt-1 h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
-                placeholder="https://company.com/jobs/123"
-              />
-              {errors.canonicalUrl ? (
-                <p className="mt-1 text-label text-danger">{errors.canonicalUrl}</p>
-              ) : null}
-            </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="manual-job-location" className="block text-label font-medium text-ink">
+              Location <span className="text-ink-muted">(optional)</span>
+            </label>
+            <input
+              id="manual-job-location"
+              name="location"
+              type="text"
+              value={location}
+              onChange={(event) => setLocation(event.target.value)}
+              className="mt-1 h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
+              placeholder="Bengaluru / Remote"
+            />
           </div>
 
           <div>
-            <label htmlFor="manual-job-jd" className="block text-label font-medium text-ink">
-              Job description
+            <label htmlFor="manual-job-url" className="block text-label font-medium text-ink">
+              Posting URL <span className="text-ink-muted">(optional)</span>
             </label>
-            <textarea
-              id="manual-job-jd"
-              name="jdText"
-              value={jdText}
-              onChange={(event) => setJdText(event.target.value)}
-              required
-              rows={8}
-              className="mt-1 min-h-[180px] w-full rounded-md border border-border-strong bg-surface p-3 text-body text-ink"
-              placeholder="Paste the full plain-text job description..."
+            <input
+              id="manual-job-url"
+              name="canonicalUrl"
+              type="url"
+              value={canonicalUrl}
+              onChange={(event) => setCanonicalUrl(event.target.value)}
+              className="mt-1 h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-body text-ink"
+              placeholder="https://company.com/jobs/123"
             />
-            {errors.jdText ? <p className="mt-1 text-label text-danger">{errors.jdText}</p> : null}
+            {errors.canonicalUrl ? (
+              <p className="mt-1 text-label text-danger">{errors.canonicalUrl}</p>
+            ) : null}
           </div>
+        </div>
 
-          <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={onClose}
-              className="rounded-md border border-border-strong bg-surface px-3 py-1.5 text-dense font-medium text-ink hover:bg-surface-subtle disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="rounded-md bg-accent px-3 py-1.5 text-dense font-medium text-surface hover:bg-accent-hover disabled:opacity-60"
-            >
-              {isSubmitting ? 'Saving...' : 'Save posting'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div>
+          <label htmlFor="manual-job-jd" className="block text-label font-medium text-ink">
+            Job description
+          </label>
+          <textarea
+            id="manual-job-jd"
+            name="jdText"
+            value={jdText}
+            onChange={(event) => setJdText(event.target.value)}
+            required
+            rows={8}
+            className="mt-1 min-h-[180px] w-full rounded-md border border-border-strong bg-surface p-3 text-body text-ink"
+            placeholder="Paste the full plain-text job description..."
+          />
+          {errors.jdText ? <p className="mt-1 text-label text-danger">{errors.jdText}</p> : null}
+        </div>
+
+        <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={onClose}
+            className="rounded-md border border-border-strong bg-surface px-3 py-1.5 text-dense font-medium text-ink hover:bg-surface-subtle disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="rounded-md bg-accent px-3 py-1.5 text-dense font-medium text-surface hover:bg-accent-hover disabled:opacity-60"
+          >
+            {isSubmitting ? 'Saving...' : 'Save posting'}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }

@@ -1,8 +1,9 @@
 import type { PreferencesDto, ResumeDto } from '@shortlist/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Eye, EyeOff, FileText, Pencil, Trash2, Upload } from 'lucide-react';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import { ApiClientError, apiRequest } from '../../app/api-client.js';
+import { Modal } from '../../components/ui/Modal.js';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) {
@@ -38,62 +39,42 @@ type DeleteModalProps = {
 function DeleteResumeModal({ resume, deleting, onCancel, onConfirm }: DeleteModalProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    cancelRef.current?.focus();
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !deleting) {
-        onCancel();
-      }
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [deleting, onCancel]);
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 px-4"
-      role="presentation"
-      onClick={() => {
-        if (!deleting) {
-          onCancel();
-        }
-      }}
+    <Modal
+      isOpen
+      labelledBy="delete-resume-title"
+      busy={deleting}
+      initialFocusRef={cancelRef}
+      onClose={onCancel}
+      className="max-w-[420px] p-6"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="delete-resume-title"
-        className="w-full max-w-[420px] rounded-lg border border-border bg-surface p-6 shadow-popover"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <h3 id="delete-resume-title" className="text-section-title font-semibold text-ink">
-          Delete resume?
-        </h3>
-        <p className="mt-2 text-body text-ink-secondary">
-          Delete <span className="font-medium text-ink">{resume.label}</span> and remove its stored
-          PDF from disk? Historical score and application label snapshots will be preserved.
-        </p>
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            ref={cancelRef}
-            type="button"
-            disabled={deleting}
-            onClick={onCancel}
-            className="rounded-md border border-border-strong bg-surface px-3 py-1.5 text-dense font-medium text-ink hover:bg-surface-subtle disabled:opacity-60"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            disabled={deleting}
-            onClick={onConfirm}
-            className="rounded-md bg-danger px-3 py-1.5 text-dense font-medium text-surface hover:opacity-90 disabled:opacity-60"
-          >
-            {deleting ? 'Deleting…' : 'Delete resume'}
-          </button>
-        </div>
+      <h3 id="delete-resume-title" className="text-section-title font-semibold text-ink">
+        Delete resume?
+      </h3>
+      <p className="mt-2 text-body text-ink-secondary">
+        Delete <span className="font-medium text-ink">{resume.label}</span> and remove its stored
+        PDF from disk? Historical score and application label snapshots will be preserved.
+      </p>
+      <div className="mt-5 flex justify-end gap-2">
+        <button
+          ref={cancelRef}
+          type="button"
+          disabled={deleting}
+          onClick={onCancel}
+          className="rounded-md border border-border-strong bg-surface px-3 py-1.5 text-dense font-medium text-ink hover:bg-surface-subtle disabled:opacity-60"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          disabled={deleting}
+          onClick={onConfirm}
+          className="rounded-md bg-danger px-3 py-1.5 text-dense font-medium text-surface hover:opacity-90 disabled:opacity-60"
+        >
+          {deleting ? 'Deleting…' : 'Delete resume'}
+        </button>
       </div>
-    </div>
+    </Modal>
   );
 }
 
