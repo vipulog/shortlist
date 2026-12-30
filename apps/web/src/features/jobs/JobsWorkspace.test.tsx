@@ -255,6 +255,82 @@ describe('JobsWorkspace', () => {
     expect(dialog).toHaveTextContent('82');
   });
 
+  it('shows paused warning instead of Scoring failed for failed jobs paused by circuit breaker', async () => {
+    const user = userEvent.setup();
+    const pausedJob = makeJobDetail({
+      id: '77777777-7777-4777-8777-777777777777',
+      title: 'Paused Retry Role',
+      scoringStatus: 'failed',
+      scoringError: 'paused_circuit_open',
+      latestScore: null,
+      scores: [],
+    });
+    const { jdText: _jd, scores: _s, events: _e, ...listItem } = pausedJob;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === '/api/auth/me') {
+          return jsonResponse({
+            userId: 1,
+            email: 'owner@example.com',
+            llmConfigured: true,
+            ownerTz: 'Asia/Kolkata',
+          });
+        }
+        if (url === `/api/jobs/${pausedJob.id}`) {
+          return jsonResponse(pausedJob);
+        }
+        if (url.startsWith('/api/views/summary')) {
+          return jsonResponse({
+            overdueFollowUps: 0,
+            activeInterviews: 0,
+            unreviewedMatches: 1,
+            lastRun: null,
+          });
+        }
+        if (url.startsWith('/api/resumes')) {
+          const resumes: ResumeDto[] = [
+            {
+              id: RESUME_ID,
+              label: 'Backend Resume',
+              originalFilename: 'backend.pdf',
+              sha256: 'a'.repeat(64),
+              byteSize: 1000,
+              extractedText: 'Backend experience',
+              scrubbedText: 'Backend experience',
+              createdAt: '2026-12-20T00:00:00.000Z',
+              updatedAt: '2026-12-20T00:00:00.000Z',
+            },
+          ];
+          return jsonResponse(resumes);
+        }
+        if (url.startsWith('/api/preferences')) {
+          return jsonResponse({
+            targetSearchPhrases: ['backend'],
+            country: 'in',
+            excludedTitleWords: [],
+            freehireSourceTypes: ['ats'],
+            freehireOpenWithinDays: 14,
+            freehireCountriesOnly: false,
+            updatedAt: '2026-12-27T00:00:00.000Z',
+            runLimits: { maxFetchedPerRun: 500, maxJobsScoredPerRun: 50, maxPagesPerPhrase: 3 },
+            resumeLimits: { maxResumes: 5, maxResumeBytes: 5_242_880, maxResumeChars: 6000 },
+          });
+        }
+        return jsonResponse({ items: [listItem], total: 1, limit: 50, offset: 0 });
+      }),
+    );
+
+    renderWorkspace('matches');
+    await user.click(await screen.findByRole('button', { name: 'Paused Retry Role' }));
+
+    const dialog = await screen.findByRole('dialog', { name: /paused retry role details/i });
+    expect(dialog).toHaveTextContent(/scoring paused by circuit breaker/i);
+    expect(dialog).not.toHaveTextContent('Scoring failed');
+  });
+
   it('submits manual JD modal omitting blank URL and validates invalid schemes', async () => {
     const user = userEvent.setup();
     const created = makeJobDetail({

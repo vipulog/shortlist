@@ -142,6 +142,9 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
   const safeApplyUrl = isSafeHttpUrl(job?.applyUrl);
   const activeRescoreError = rescoreError?.jobId === jobId ? rescoreError.message : null;
   const activePatchError = patchError?.jobId === jobId ? patchError.message : null;
+  const isCircuitPaused =
+    job?.scoringError === 'paused_circuit_open' &&
+    (job.scoringStatus === 'pending' || job.scoringStatus === 'failed');
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
@@ -442,14 +445,14 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
                   </div>
                 ) : null}
 
-                {job.scoringStatus === 'failed' && job.scoringError ? (
+                {job.scoringStatus === 'failed' && job.scoringError && !isCircuitPaused ? (
                   <div className="mt-3 rounded-md border border-danger bg-danger-tint px-3 py-2 text-dense text-danger">
                     <p className="font-medium">Scoring failed</p>
                     <p className="mt-0.5 whitespace-pre-wrap">{job.scoringError}</p>
                   </div>
                 ) : null}
 
-                {job.scoringStatus === 'pending' && job.scoringError === 'paused_circuit_open' ? (
+                {isCircuitPaused ? (
                   <div className="mt-3 rounded-md border border-warning/40 bg-warning-tint px-3 py-2 text-dense text-warning">
                     Scoring paused by circuit breaker. Re-run scoring from Runs or retry this job.
                   </div>
