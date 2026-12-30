@@ -12,7 +12,7 @@ Manage up to `maxResumes` (default 5) uploaded PDF resumes per owner with strict
   - Verify first 5 bytes equal `%PDF-` (reject non-PDF with `400 VALIDATION_ERROR`).
   - Reject duplicate `sha256` with `409 CONFLICT` (`PUT` excludes `id <> $2`).
   - Parse PDF bytes safely and release parser resources in `finally`.
-  - Reject encrypted PDFs, `> 10` pages, and `< 200` non-whitespace extracted characters with `422 UNPROCESSABLE_ENTITY`.
+  - Reject unparseable/corrupt PDFs, encrypted PDFs, `> 10` pages, and `< 200` non-whitespace extracted characters with `422 UNPROCESSABLE_ENTITY`.
 - **Redaction & cap:** Strip emails, phone numbers, and URLs (including GitHub/social links), then cap at `maxResumeChars` (6,000 default). Label honestly as contact-info redaction.
 - **List (`GET /api/resumes`):** Returns `200 ResumeDto[]` including both `extractedText` and `scrubbedText`.
 - **Create (`POST /api/resumes`):** Lock `users WHERE id = 1 FOR UPDATE`, enforce `COUNT(*) < maxResumes` (`409 CONFLICT` when limit is reached), move PDF to `DATA_DIR/resumes/{uuid}.pdf` (mode `0600`), unlink on DB rollback, and return `201 ResumeDto`.
