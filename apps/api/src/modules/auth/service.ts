@@ -33,7 +33,7 @@ export type AuthSessionResult = {
 
 export type AuthService = {
   validateSession: SessionValidator;
-  getStatus(sessionToken: string | undefined): Promise<AuthStatus>;
+  getStatus(sessionToken: string | undefined, validator?: SessionValidator): Promise<AuthStatus>;
   setup(input: SetupRequest): Promise<AuthSessionResult>;
   login(input: LoginRequest): Promise<AuthSessionResult>;
   logout(sessionToken: string | undefined): Promise<void>;
@@ -70,10 +70,13 @@ export function createAuthService(deps: AuthModuleDeps): AuthService {
     return findActiveSessionUser(pool, hashSessionToken(token));
   }
 
-  async function getStatus(sessionToken: string | undefined): Promise<AuthStatus> {
+  async function getStatus(
+    sessionToken: string | undefined,
+    validator: SessionValidator = validateSession,
+  ): Promise<AuthStatus> {
     const setupComplete = await isSetupComplete(pool);
     const authenticated =
-      setupComplete && sessionToken ? Boolean(await validateSession(sessionToken)) : false;
+      setupComplete && sessionToken ? Boolean(await validator(sessionToken)) : false;
     return { setupComplete, authenticated };
   }
 

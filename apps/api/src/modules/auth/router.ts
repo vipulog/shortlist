@@ -41,7 +41,7 @@ export function createAuthRouter(service: AuthService, options: AuthRouterOption
 
   router.get('/status', async (req, res) => {
     const token = parseCookieHeader(req.headers.cookie)[SESSION_COOKIE_NAME];
-    const status = await service.getStatus(token);
+    const status = await service.getStatus(token, options.validateSession);
     res.status(200).json(status);
   });
 

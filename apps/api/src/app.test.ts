@@ -124,4 +124,40 @@ describe('createApp shell', () => {
     expect(queries).toHaveLength(1);
     expect(queries[0]).toContain('DELETE FROM sessions');
   });
+
+  it('honors injected validateSession on /api/auth/status without querying sessions', async () => {
+    const queries: string[] = [];
+    const stubPool = {
+      query: async (sql: string) => {
+        queries.push(sql);
+        if (sql.includes('FROM sessions')) {
+          throw new Error('Unexpected sessions table query');
+        }
+        return { rows: [{ exists: true }], rowCount: 1 };
+      },
+    } as unknown as pg.Pool;
+
+    const app = createApp({
+      config: createTestConfig(),
+      pool: stubPool,
+      logger: createLogger(),
+      validateSession: async (token) =>
+        token === 'valid-injected-token' ? { userId: 1, email: 'injected@example.com' } : null,
+    });
+
+    const validStatus = await request(app)
+      .get('/api/auth/status')
+      .set('Cookie', `${SESSION_COOKIE_NAME}=valid-injected-token`);
+    expect(validStatus.status).toBe(200);
+    expect(validStatus.body).toEqual({ setupComplete: true, authenticated: true });
+
+    const invalidStatus = await request(app)
+      .get('/api/auth/status')
+      .set('Cookie', `${SESSION_COOKIE_NAME}=invalid-token`);
+    expect(invalidStatus.status).toBe(200);
+    expect(invalidStatus.body).toEqual({ setupComplete: true, authenticated: false });
+
+    expect(queries).toHaveLength(2);
+    expect(queries.every((sql) => !sql.includes('sessions'))).toBe(true);
+  });
 });
