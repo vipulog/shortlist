@@ -20,4 +20,4 @@ Single-call multi-resume job scoring using an OpenAI-compatible chat completions
 
 ## API Contract
 
-- `POST /api/jobs/:id/rescore`: Returns `200` with the appended `JobScoreDto`, `400` on invalid UUID, `404` missing job, `409` active run or zero resumes, `502`/`503` LLM failure or missing LLM config.
+- `POST /api/jobs/:id/rescore`: Returns `200` with the appended `JobScoreDto`, `400` on invalid UUID, `404` missing job, `409` active run or zero resumes, or `502`/`503` with error code `'LLM_UNAVAILABLE'`: `502` for `bad_output`, `bad_request` (HTTP `400`), or upstream `502`; `503` for missing LLM config, `auth_or_quota`, other `server_or_network`, `aborted`, or unknown errors.
