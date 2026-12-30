@@ -285,7 +285,7 @@ export function RunsPage() {
           <button
             type="button"
             onClick={() => void runsQuery.refetch()}
-            className="inline-flex h-8 items-center rounded-md border border-danger bg-surface px-3 text-dense font-medium text-danger hover:bg-danger-tint"
+            className="inline-flex h-8 items-center rounded-md border border-danger/40 bg-surface px-3 text-dense font-medium text-danger hover:bg-danger-tint"
           >
             Retry
           </button>

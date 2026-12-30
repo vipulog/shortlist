@@ -432,7 +432,7 @@ export function PreferencesSection() {
           <button
             type="button"
             onClick={() => void preferencesQuery.refetch()}
-            className="mt-2 rounded-md border border-danger bg-surface px-2.5 py-1 text-label font-medium text-danger hover:bg-danger-tint"
+            className="mt-2 rounded-md border border-danger/40 bg-surface px-2.5 py-1 text-label font-medium text-danger hover:bg-danger-tint"
           >
             Retry
           </button>
