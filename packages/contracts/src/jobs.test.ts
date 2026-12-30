@@ -62,6 +62,7 @@ describe('contracts invariants', () => {
     const defaults = jobsQuerySchema.parse({});
     expect(defaults.view).toBe('matches');
     expect(defaults.sort).toBe('date');
+    expect(defaults.includeUnknownYears).toBe(true);
     expect(defaults.limit).toBe(50);
     expect(defaults.offset).toBe(0);
 
@@ -75,6 +76,9 @@ describe('contracts invariants', () => {
     expect(coerced.minScore).toBe(60);
     expect(coerced.maxYearsExp).toBe(4);
     expect(coerced.includeUnknownYears).toBe(true);
+
+    expect(jobsQuerySchema.parse({ includeUnknownYears: 'false' }).includeUnknownYears).toBe(false);
+    expect(jobsQuerySchema.parse({ includeUnknownYears: false }).includeUnknownYears).toBe(false);
 
     expect(jobsQuerySchema.safeParse({ limit: 101 }).success).toBe(false);
   });

@@ -393,6 +393,12 @@ describe('jobs module integration', () => {
       jobA.jobId,
     ]);
 
+    const defaultUnknownRes = await req.get('/api/jobs?view=matches&maxYearsExp=4');
+    expect(jobListResponseSchema.parse(defaultUnknownRes.body).items.map((i) => i.id)).toEqual([
+      jobB.jobId,
+      jobA.jobId,
+    ]);
+
     const wildcardRes = await req.get('/api/jobs?view=matches&q=100%25');
     expect(jobListResponseSchema.parse(wildcardRes.body).items.map((i) => i.id)).toEqual([
       jobA.jobId,

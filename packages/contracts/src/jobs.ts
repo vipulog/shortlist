@@ -36,7 +36,7 @@ export const jobsQuerySchema = z.object({
   q: z.string().trim().max(200).optional(),
   minScore: z.coerce.number().int().min(0).max(100).optional(),
   maxYearsExp: z.coerce.number().int().min(0).max(30).optional(),
-  includeUnknownYears: booleanParamSchema.optional(),
+  includeUnknownYears: booleanParamSchema.default(true),
   source: jobSourceSchema.optional(),
   sort: jobSortSchema.default('date'),
   limit: z.coerce.number().int().min(1).max(100).default(50),
