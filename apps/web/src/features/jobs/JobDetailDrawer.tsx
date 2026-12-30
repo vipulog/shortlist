@@ -143,7 +143,7 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
-      <div className="fixed inset-0 bg-ink/20" aria-hidden="true" onClick={onClose} />
+      <div className="fixed inset-0 bg-ink/25" aria-hidden="true" onClick={onClose} />
       <aside
         role="dialog"
         aria-modal="true"
