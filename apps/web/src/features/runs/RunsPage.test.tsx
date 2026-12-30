@@ -97,6 +97,9 @@ describe('RunsPage', () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      if (url === '/api/auth/me') {
+        return jsonResponse(DEFAULT_ME);
+      }
       if (url === '/api/preferences') {
         return jsonResponse(DEFAULT_PREFS);
       }
@@ -253,6 +256,9 @@ describe('RunsPage', () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      if (url === '/api/auth/me') {
+        return jsonResponse(DEFAULT_ME);
+      }
       if (url === '/api/preferences') {
         return jsonResponse(DEFAULT_PREFS);
       }
@@ -388,7 +394,11 @@ describe('RunsPage', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
-        if (String(input) === '/api/preferences') {
+        const url = String(input);
+        if (url === '/api/auth/me') {
+          return jsonResponse(DEFAULT_ME);
+        }
+        if (url === '/api/preferences') {
           return jsonResponse({
             ...DEFAULT_PREFS,
             runLimits: {
@@ -439,7 +449,11 @@ describe('RunsPage', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
-        if (String(input) === '/api/preferences') {
+        const url = String(input);
+        if (url === '/api/auth/me') {
+          return jsonResponse(DEFAULT_ME);
+        }
+        if (url === '/api/preferences') {
           prefsCalls += 1;
           if (prefsCalls === 1) {
             return jsonResponse(
