@@ -18,4 +18,4 @@ Missing `LLM_BASE_URL`, `LLM_API_KEY`, or `LLM_MODEL` allows degraded boot (`llm
 - Zero secret-encryption machinery in core v1.
 - Configuration errors fail fast at startup (currently an unhandled `ZodError` before the structured logger is initialized).
 - Secret values stay outside the database and are redacted from logs and `ingest_runs.errors_json`.
-- Trade-offs: changing env vars requires a server restart; CLI migration config skips full Zod schema validation; and capping `MAX_RESUME_BYTES` at `5242880` rejects larger uploads at boot rather than migrating the database constraint.
+- Trade-offs: changing env vars requires a server restart; CLI migration config skips full Zod schema validation; and capping `MAX_RESUME_BYTES` at `5242880` rejects larger env values at boot (oversized uploads return `413` at request time) rather than migrating the database constraint.
