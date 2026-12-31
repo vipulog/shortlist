@@ -10,16 +10,6 @@ import { ApiClientError, apiRequest } from '../../app/api-client.js';
 
 const FREEHIRE_MAX_PAGE_SIZE = 100;
 
-const COMMON_NON_DEV_EXCLUSIONS = [
-  'recruiter',
-  'payroll',
-  'hr',
-  'sales',
-  'civil',
-  'garments',
-  'intern',
-] as const;
-
 const ROLE_SUFFIX_WORDS = new Set([
   'developer',
   'engineer',
@@ -81,19 +71,6 @@ function findPhraseOverlapHint(phrases: readonly string[]): string | null {
     return 'Tip: broad single-word "QA" can match unrelated titles; consider a tighter phrase like "QA engineer".';
   }
   return null;
-}
-
-function appendUniqueWords(raw: string, wordsToAdd: readonly string[]): string {
-  const existing = parseLines(raw);
-  const seen = new Set(existing.map((word) => word.toLowerCase()));
-  const next = [...existing];
-  for (const word of wordsToAdd) {
-    if (!seen.has(word.toLowerCase())) {
-      seen.add(word.toLowerCase());
-      next.push(word);
-    }
-  }
-  return next.join('\n');
 }
 
 function parseLines(raw: string): string[] {
@@ -244,21 +221,9 @@ function PreferencesForm({ initial, initialSavedNotice, onSaved }: PreferencesFo
       </div>
 
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="pref-excluded" className="block text-label font-medium text-ink">
-            Excluded title words
-          </label>
-          <button
-            type="button"
-            onClick={() => {
-              setSavedNotice(false);
-              setExcludedText((prev) => appendUniqueWords(prev, COMMON_NON_DEV_EXCLUSIONS));
-            }}
-            className="inline-flex h-6 items-center rounded-sm border border-border-strong bg-surface px-2 text-label font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
-          >
-            + Common non-dev
-          </button>
-        </div>
+        <label htmlFor="pref-excluded" className="block text-label font-medium text-ink">
+          Excluded title words
+        </label>
         <textarea
           id="pref-excluded"
           rows={3}

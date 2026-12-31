@@ -104,7 +104,7 @@ describe('PreferencesSection', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('shows dynamic fetch budget readout, overlap hint, aggregator warning, and opt-in non-dev exclusions', async () => {
+  it('shows dynamic fetch budget readout, overlap hint, and aggregator warning', async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       'fetch',
@@ -114,7 +114,6 @@ describe('PreferencesSection', () => {
             JSON.stringify({
               ...INITIAL_PREFS,
               targetSearchPhrases: ['backend engineer', 'backend developer'],
-              excludedTitleWords: ['Intern'],
               runLimits: {
                 maxFetchedPerRun: 420,
                 maxJobsScoredPerRun: 35,
@@ -139,11 +138,5 @@ describe('PreferencesSection', () => {
     expect(
       screen.getByText('3 phrases · up to 420 fetched/run · 35 scored/run'),
     ).toBeInTheDocument();
-
-    const excludedInput = screen.getByLabelText('Excluded title words');
-    expect(excludedInput).toHaveValue('Intern');
-
-    await user.click(screen.getByRole('button', { name: '+ Common non-dev' }));
-    expect(excludedInput).toHaveValue('Intern\nrecruiter\npayroll\nhr\nsales\ncivil\ngarments');
   });
 });
