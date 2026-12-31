@@ -1,0 +1,61 @@
+name: shortlist
+
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${SHORTLIST_ADMIN_PASSWORD:?Run sh init.sh in deploy first}
+      SHORTLIST_DB_PASSWORD: ${SHORTLIST_DB_PASSWORD:?Run sh init.sh in deploy first}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/shortlist.sql:ro,Z
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - PGPASSWORD="$$SHORTLIST_DB_PASSWORD" psql -h 127.0.0.1 -U shortlist -d shortlist -c 'SELECT 1' >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    stop_grace_period: 1m
+    logging:
+      driver: local
+
+  app:
+    build: ..
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env.app
+    environment:
+      DATABASE_URL: postgres://shortlist:${SHORTLIST_DB_PASSWORD:?Run sh init.sh in deploy first}@db:5432/shortlist
+    ports:
+      - '127.0.0.1:${SHORTLIST_PORT:-3000}:3000'
+    volumes:
+      - uploads:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3000/api/readyz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 1m
+    logging:
+      driver: local
+
+volumes:
+  postgres:
+  uploads:
