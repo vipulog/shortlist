@@ -98,6 +98,8 @@ prek run --all-files --stage manual --skip prettier-check --skip eslint
 
 The Verify job runs Prettier and ESLint separately.
 
+When updating a GitHub Action, verify the release in the upstream repository and update both the full commit SHA and its version comment. For annotated tags, use the underlying commit SHA.
+
 ## Backups & Operations
 
 - **Paired backups:** Back up both PostgreSQL (`pg_dump`) and `DATA_DIR/resumes` together before running migrations or upgrades. Restoring only one leaves database rows and stored PDFs out of sync.
