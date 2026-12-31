@@ -84,6 +84,18 @@ All workspace commands live in `package.json`:
 - `pnpm test:e2e` — runs offline Playwright smoke tests (requires PostgreSQL running locally, `TEST_DATABASE_URL` ending with `_test` exported in your shell since `.env` is not loaded automatically, a prior `pnpm build`, Playwright Chromium via `pnpm exec playwright install chromium`, and free ports `3100` (`E2E_API_PORT`/`API_PORT`), `4173`, and `4199`)
 - `pnpm check` — runs build, format check, lint, typecheck, unit, and integration tests (requires PostgreSQL running locally and `TEST_DATABASE_URL` set as above)
 
+## Continuous integration
+
+The [CI workflow](.github/workflows/ci.yml) runs hygiene, verification and browser tests in parallel. Hygiene checks all tracked files against the 500 KB limit. Gitleaks scans commits since the PR base on pull requests and the full history reachable from HEAD on pushes and manual runs. Local pre-commit scans use the staged changes.
+
+To reproduce CI hygiene locally with [prek](https://prek.j178.dev/), use a checkout with full history. For a PR, set `GITLEAKS_RANGE=origin/main..HEAD` after updating the base ref.
+
+```bash
+prek run --all-files --stage manual --skip prettier-check --skip eslint
+```
+
+The Verify job runs Prettier and ESLint separately.
+
 ## Backups & Operations
 
 - **Paired backups:** Back up both PostgreSQL (`pg_dump`) and `DATA_DIR/resumes` together before running migrations or upgrades. Restoring only one leaves database rows and stored PDFs out of sync.
