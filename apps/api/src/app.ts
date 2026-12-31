@@ -37,6 +37,7 @@ import {
 } from './modules/resumes/index.js';
 
 export type AppDeps = {
+  ownerWeb?: { html: string; assetsDir: string };
   config: AppConfig;
   pool: pg.Pool;
   logger: Logger;
@@ -104,6 +105,10 @@ export function createAppRuntime(deps: AppDeps): AppRuntime {
 
   app.disable('x-powered-by');
   app.use(createRequestIdMiddleware());
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use(express.json({ limit: '512kb' }));
   app.use(createCsrfGuard(deps.config.appOrigins));
 
@@ -185,6 +190,30 @@ export function createAppRuntime(deps: AppDeps): AppRuntime {
     createViewsRouter({ pool: deps.pool, ownerTz: deps.config.ownerTz }),
   );
   app.use('/api/ingest', requireAuth, createIngestionRouter(ingestionService));
+
+  if (deps.ownerWeb) {
+    const { html, assetsDir } = deps.ownerWeb;
+    app.use(
+      '/assets',
+      express.static(assetsDir, { immutable: true, maxAge: '1y', index: false, redirect: false }),
+    );
+    // Reserve both namespaces even when no API route or asset matched.
+    app.get(/^\/(?!api(?:\/|$)|assets(?:\/|$))[^.]*$/i, (req, res, next) => {
+      if (!req.accepts('html')) {
+        next();
+        return;
+      }
+      res
+        .set({
+          'Cache-Control': 'no-cache',
+          'Content-Security-Policy':
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'no-referrer',
+        })
+        .send(html);
+    });
+  }
 
   app.use((_req, res) => {
     sendError(res, 404, 'NOT_FOUND', 'Route not found');

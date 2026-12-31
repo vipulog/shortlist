@@ -8,6 +8,55 @@ const BASE_ENV = {
 };
 
 describe('loadConfig', () => {
+  it.each(['development', 'test'])('keeps local origin defaults in %s', (nodeEnv) => {
+    expect(loadConfig({ ...BASE_ENV, NODE_ENV: nodeEnv }).appOrigins).toContain(
+      'http://localhost:5173',
+    );
+  });
+
+  describe('production origins', () => {
+    const production = { ...BASE_ENV, NODE_ENV: 'production' };
+
+    it('allows explicit loopback HTTP origins with secure cookies off', () => {
+      const origins = ['http://127.0.0.1:3000', 'http://localhost:3000', 'http://[::1]'];
+      expect(loadConfig({ ...production, APP_ORIGINS: origins.join(', ') })).toMatchObject({
+        appOrigins: origins,
+        cookieSecure: false,
+      });
+    });
+
+    it('accepts exact HTTPS origins with secure cookies on', () => {
+      const origin = 'https://jobs.example.org:8443';
+      expect(
+        loadConfig({ ...production, APP_ORIGINS: origin, COOKIE_SECURE: 'true' }),
+      ).toMatchObject({
+        appOrigins: [origin],
+        cookieSecure: true,
+      });
+    });
+
+    it.each([
+      [undefined, 'false'],
+      ['', 'false'],
+      ['http://localhost:3000,', 'false'],
+      ['http://localhost:3000,http://jobs.example.org', 'false'],
+      ['https://jobs.example.org', 'false'],
+      ['http://localhost:3000', 'true'],
+      ['https://jobs.example.org,http://localhost:3000', 'true'],
+      ['https://jobs.example.org/', 'true'],
+      ['https://jobs.example.org/path', 'true'],
+      ['https://jobs.example.org:443', 'true'],
+      ['https://user@jobs.example.org', 'true'],
+      ['https://*.example.org', 'true'],
+      ['ftp://jobs.example.org', 'true'],
+      ['null', 'true'],
+    ])('rejects APP_ORIGINS=%s with COOKIE_SECURE=%s', (origins, secure) => {
+      expect(() =>
+        loadConfig({ ...production, APP_ORIGINS: origins, COOKIE_SECURE: secure }),
+      ).toThrow(/APP_ORIGINS/);
+    });
+  });
+
   it.each(['0', '-1', '1.5'])('rejects MAX_RESUME_PAGES=%s', (value) => {
     expect(() => loadConfig({ ...BASE_ENV, MAX_RESUME_PAGES: value })).toThrow(ZodError);
   });

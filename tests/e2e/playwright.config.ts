@@ -9,7 +9,6 @@ const E2E_DATA_DIR = '/tmp/shortlist-e2e-data';
 const API_PORT = process.env['E2E_API_PORT']?.trim() || process.env['API_PORT']?.trim() || '3100';
 const STUB_ORIGIN = 'http://127.0.0.1:4199';
 const API_ORIGIN = `http://127.0.0.1:${API_PORT}`;
-const WEB_ORIGIN = 'http://127.0.0.1:4173';
 
 function requireTestDatabaseUrl(): string {
   const rawUrl = process.env['TEST_DATABASE_URL'];
@@ -54,7 +53,7 @@ export default defineConfig({
   reporter: [['html', { open: 'never' }], ['list']],
   globalSetup: path.join(E2E_DIR, 'global-setup.ts'),
   use: {
-    baseURL: WEB_ORIGIN,
+    baseURL: API_ORIGIN,
     trace: 'retain-on-failure',
   },
   webServer: [
@@ -72,7 +71,7 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 30_000,
       env: {
-        NODE_ENV: 'test',
+        NODE_ENV: 'production',
         DATABASE_URL: testDatabaseUrl,
         TEST_DATABASE_URL: testDatabaseUrl,
         MAX_RESUME_PAGES: '7',
@@ -82,22 +81,12 @@ export default defineConfig({
         PORT: API_PORT,
         OWNER_TZ: 'Asia/Kolkata',
         COOKIE_SECURE: 'false',
-        APP_ORIGINS: 'http://localhost:4173,http://127.0.0.1:4173',
+        APP_ORIGINS: API_ORIGIN,
         LLM_BASE_URL: `${STUB_ORIGIN}/v1`,
         LLM_API_KEY: 'stub-key',
         LLM_MODEL: 'stub-model',
         FREEHIRE_BASE_URL: `${STUB_ORIGIN}/api/v1`,
         FREEHIRE_HEALTH_URL: `${STUB_ORIGIN}/health`,
-      },
-    },
-    {
-      command: '../../node_modules/.bin/vite preview --host 127.0.0.1 --port 4173 --strictPort',
-      cwd: path.join(REPO_ROOT, 'apps/web'),
-      url: WEB_ORIGIN,
-      reuseExistingServer: false,
-      timeout: 30_000,
-      env: {
-        API_PORT,
       },
     },
   ],
