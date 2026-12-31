@@ -6,6 +6,10 @@ Single-user, self-hosted web application for discovering job postings, scoring t
 
 ## Setup
 
+Use [the NixOS module or standalone Nix package](docs/nix.md) for a native installation, or follow the Docker Compose instructions below.
+
+### Docker Compose
+
 Self-host the owner workspace from a checkout with Docker Engine, Docker Compose v2, a POSIX shell and OpenSSL. The build includes Node and pnpm. Compose starts a private PostgreSQL 17 instance, runs migrations and serves the app and API on one loopback port.
 
 ```sh
@@ -34,7 +38,7 @@ Run **`pnpm build:demo`** to generate `apps/web/demo/dist/`, then **`pnpm previe
 ### Publish the demo on GitHub Pages
 
 1. In the repository, open **Settings → Pages → Build and deployment**. Set **Source** to **GitHub Actions**. The [CI workflow](.github/workflows/ci.yml) already handles publishing. No additional workflow, deployment branch or secrets are needed.
-2. Push to `main`. After hygiene, verification, both browser suites and the self-host smoke test pass, the deployment job publishes only the tested `apps/web/demo/dist/` directory. Pull requests run checks only.
+2. Push to `main`. After hygiene, verification, both browser suites, the Compose smoke test and the Nix checks pass, the deployment job publishes only the tested `apps/web/demo/dist/` directory. Pull requests run checks only.
 3. Open the deployment URL in the completed **Actions → CI** run. Check that `#/pipeline` still opens after refreshing. For a fork, update the live demo link above to your Pages URL.
 
 To redeploy, select **Actions → CI → Run workflow** on `main`. This repeats all checks. The deployment job skips revisions superseded on `main`. If you use environment protection rules, allow `main` to deploy to `github-pages`.
@@ -100,7 +104,7 @@ All workspace commands live in `package.json`:
 
 ## Continuous integration
 
-The [CI workflow](.github/workflows/ci.yml) runs hygiene, verification, browser tests and a Compose smoke test in parallel. The smoke test builds a fresh stack, creates the owner, uploads a PDF and verifies the session and download after both containers are recreated. Each new run for a pull request cancels superseded runs for that PR. Pushes and manual runs proceed independently.
+The [CI workflow](.github/workflows/ci.yml) runs hygiene, verification, browser tests, a Compose smoke test and [Nix checks](docs/nix.md#updating-the-package) in parallel. The smoke test builds a fresh stack, creates the owner, uploads a PDF and verifies the session and download after both containers are recreated. Each new run for a pull request cancels superseded runs for that PR. Pushes and manual runs proceed independently.
 
 Hygiene checks all tracked files against the 500 KB limit. Gitleaks scans commits since the PR base on pull requests and the full history reachable from HEAD on pushes and manual runs. Local pre-commit scans use the staged changes.
 
