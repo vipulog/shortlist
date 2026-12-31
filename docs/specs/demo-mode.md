@@ -20,4 +20,4 @@ The built demo needs only static assets. Verify with the standalone Playwright s
 
 ## Publishing
 
-The [CI workflow](../../.github/workflows/ci.yml) packages the static directory produced by `pnpm test:e2e:demo` on pushes and manual runs on `main`. Only the deployment job can publish to GitHub Pages. It depends on hygiene, verification and E2E success, serializes deployments and checks that the revision is still current before publishing. Pull requests never deploy. See [Pages setup and redeployment](../../README.md#publish-the-demo-on-github-pages).
+The [CI workflow](../../.github/workflows/ci.yml) packages the static directory produced by `pnpm test:e2e:demo` on pushes and manual runs on `main`. Only the deployment job can publish to GitHub Pages. It depends on hygiene, verification and E2E success, queues deployments one at a time and checks that the revision is still current before publishing. Keeping multiple pending jobs prevents a slow older build from displacing a newer queued deployment. Pull requests never deploy. See [Pages setup and redeployment](../../README.md#publish-the-demo-on-github-pages).
