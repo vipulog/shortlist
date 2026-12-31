@@ -81,7 +81,7 @@ All workspace commands live in `package.json`:
 - `pnpm test:unit` — runs unit tests in contracts, api, and web
 - `pnpm test:integration` — runs API integration tests against `TEST_DATABASE_URL` (requires PostgreSQL running locally and `TEST_DATABASE_URL` ending with `_test` exported in your shell because `.env` is not loaded automatically)
 - `pnpm test:e2e:demo` — builds the static demo and runs offline Playwright tests on port 4174 with Chromium, without the API or database
-- `pnpm test:e2e` — runs offline Playwright smoke tests (requires PostgreSQL running locally, `TEST_DATABASE_URL` ending with `_test` exported in your shell since `.env` is not loaded automatically, a prior `pnpm build`, Playwright Chromium via `pnpm exec playwright install chromium`, and free ports `3100` (`E2E_API_PORT`/`API_PORT`), `4173`, and `4199`)
+- `pnpm test:e2e` — runs offline Playwright smoke tests (requires PostgreSQL running locally, `TEST_DATABASE_URL` ending with `_test` exported in your shell since `.env` is not loaded automatically, a prior `pnpm build`, Playwright Chromium via `pnpm exec playwright install chromium`, and free ports `3100` (`E2E_API_PORT`/`API_PORT`) and `4199`)
 - `pnpm check` — runs build, format check, lint, typecheck, unit, and integration tests (requires PostgreSQL running locally and `TEST_DATABASE_URL` set as above)
 
 ## Continuous integration

@@ -1,11 +1,27 @@
+import { readFile } from 'node:fs/promises';
 import http from 'node:http';
+import path from 'node:path';
 import { createAppRuntime } from './app.js';
-import { createLogger, createPool, ensureStorageDirs, loadConfig } from './core/index.js';
+import {
+  createLogger,
+  createPool,
+  ensureStorageDirs,
+  loadConfig,
+  REPO_ROOT,
+} from './core/index.js';
 import { sweepInterruptedRuns } from './modules/ingestion/index.js';
 
 async function main(): Promise<void> {
   const config = loadConfig();
   const logger = createLogger(config.secrets);
+  const webDir = path.join(REPO_ROOT, 'apps/web/dist');
+  const ownerWeb =
+    config.nodeEnv === 'production'
+      ? {
+          html: await readFile(path.join(webDir, 'index.html'), 'utf8'),
+          assetsDir: path.join(webDir, 'assets'),
+        }
+      : undefined;
   const pool = createPool(config.databaseUrl);
   const shutdownController = new AbortController();
 
@@ -21,6 +37,7 @@ async function main(): Promise<void> {
   }
 
   const { app, waitForShutdown } = createAppRuntime({
+    ...(ownerWeb ? { ownerWeb } : {}),
     config,
     pool,
     logger,

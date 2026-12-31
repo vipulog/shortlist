@@ -9,7 +9,11 @@ const DEFAULT_ORIGINS = [
   'http://localhost:3000',
   'http://localhost:4173',
   'http://127.0.0.1:4173',
-].join(',');
+];
+
+function splitOrigins(value: string): string[] {
+  return value.split(',').map((origin) => origin.trim());
+}
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 
@@ -31,7 +35,19 @@ const optionalNonEmptyString = z.preprocess(
   z.string().trim().min(1).optional(),
 );
 
-const rawEnvSchema = z.object({
+function validProductionOrigin(origin: string, secure: boolean): boolean {
+  const url = URL.parse(origin);
+  // The CSRF guard compares the browser's serialized Origin header verbatim.
+  if (!url || url.origin !== origin || url.hostname.includes('*')) {
+    return false;
+  }
+  if (secure) {
+    return url.protocol === 'https:';
+  }
+  return url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+}
+
+const envFields = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   DATABASE_URL: z.string().trim().min(1, 'DATABASE_URL is required'),
   TEST_DATABASE_URL: optionalNonEmptyString,
@@ -52,7 +68,7 @@ const rawEnvSchema = z.object({
         return false;
       }
     }, 'Invalid IANA timezone'),
-  APP_ORIGINS: z.string().trim().default(DEFAULT_ORIGINS),
+  APP_ORIGINS: z.string().transform(splitOrigins).optional(),
   COOKIE_SECURE: z
     .enum(['true', 'false'])
     .default('false')
@@ -73,6 +89,18 @@ const rawEnvSchema = z.object({
   MAX_PAGES_PER_PHRASE: z.coerce.number().int().min(1).max(10).default(3),
   MAX_FETCHED_PER_RUN: z.coerce.number().int().min(1).max(5000).default(500),
 });
+
+const rawEnvSchema = envFields.refine(
+  (env) =>
+    env.NODE_ENV !== 'production' ||
+    (env.APP_ORIGINS !== undefined &&
+      env.APP_ORIGINS.every((origin) => validProductionOrigin(origin, env.COOKIE_SECURE))),
+  {
+    path: ['APP_ORIGINS'],
+    message:
+      'Production requires explicit origins without paths or trailing slashes. Use HTTPS with COOKIE_SECURE=true or loopback HTTP with COOKIE_SECURE=false.',
+  },
+);
 
 export type AppConfig = {
   nodeEnv: 'development' | 'test' | 'production';
@@ -152,9 +180,7 @@ export function loadMigrationConfig(
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = rawEnvSchema.parse(env);
-  const appOrigins = parsed.APP_ORIGINS.split(',')
-    .map((origin) => origin.trim())
-    .filter((origin) => origin.length > 0);
+  const appOrigins = (parsed.APP_ORIGINS ?? DEFAULT_ORIGINS).filter((origin) => origin.length > 0);
 
   const secrets = [
     parsed.LLM_API_KEY,
