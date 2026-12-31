@@ -31,7 +31,10 @@ import {
 
 export type ResumesModuleDeps = {
   pool: pg.Pool;
-  config: Pick<AppConfig, 'dataDir' | 'maxResumes' | 'maxResumeBytes' | 'maxResumeChars'>;
+  config: Pick<
+    AppConfig,
+    'dataDir' | 'maxResumes' | 'maxResumeBytes' | 'maxResumePages' | 'maxResumeChars'
+  >;
   logger: Logger;
 };
 
@@ -126,7 +129,10 @@ export function createResumesService(deps: ResumesModuleDeps): ResumesService {
       throw new AppError(409, 'CONFLICT', 'A resume with identical PDF content already exists');
     }
 
-    const extractedText = await extractResumePdfText(file.tempPath, bytes, { logger });
+    const extractedText = await extractResumePdfText(file.tempPath, bytes, {
+      maxResumePages: config.maxResumePages,
+      logger,
+    });
     const scrubbedText = buildScrubbedText(extractedText, config.maxResumeChars);
 
     return {

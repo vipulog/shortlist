@@ -15,7 +15,12 @@ const INITIAL_PREFS: PreferencesDto = {
   freehireCountriesOnly: false,
   updatedAt: '2026-12-28T10:00:00.000Z',
   runLimits: { maxFetchedPerRun: 500, maxJobsScoredPerRun: 50, maxPagesPerPhrase: 3 },
-  resumeLimits: { maxResumes: 5, maxResumeBytes: 5_242_880, maxResumeChars: 6000 },
+  resumeLimits: {
+    maxResumes: 5,
+    maxResumeBytes: 5_242_880,
+    maxResumePages: 10,
+    maxResumeChars: 6000,
+  },
 };
 
 function renderPreferences() {

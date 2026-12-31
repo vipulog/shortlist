@@ -65,6 +65,7 @@ const rawEnvSchema = z.object({
   FREEHIRE_USER_AGENT: z.string().trim().min(1).default('shortlist/0.1'),
   MAX_RESUMES: z.coerce.number().int().min(1).max(20).default(5),
   MAX_RESUME_BYTES: z.coerce.number().int().min(1).max(5242880).default(5242880),
+  MAX_RESUME_PAGES: z.coerce.number().int().positive().default(10),
   MAX_RESUME_CHARS: z.coerce.number().int().min(200).max(50000).default(6000),
   MAX_JOBS_SCORED_PER_RUN: z.coerce.number().int().min(1).max(500).default(50),
   LLM_CONCURRENCY: z.coerce.number().int().min(1).max(10).default(3),
@@ -93,6 +94,7 @@ export type AppConfig = {
   freehireUserAgent: string;
   maxResumes: number;
   maxResumeBytes: number;
+  maxResumePages: number;
   maxResumeChars: number;
   maxJobsScoredPerRun: number;
   llmConcurrency: number;
@@ -180,6 +182,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     freehireUserAgent: parsed.FREEHIRE_USER_AGENT,
     maxResumes: parsed.MAX_RESUMES,
     maxResumeBytes: parsed.MAX_RESUME_BYTES,
+    maxResumePages: parsed.MAX_RESUME_PAGES,
     maxResumeChars: parsed.MAX_RESUME_CHARS,
     maxJobsScoredPerRun: parsed.MAX_JOBS_SCORED_PER_RUN,
     llmConcurrency: parsed.LLM_CONCURRENCY,

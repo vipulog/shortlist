@@ -74,6 +74,7 @@ export default defineConfig({
         NODE_ENV: 'test',
         DATABASE_URL: testDatabaseUrl,
         TEST_DATABASE_URL: testDatabaseUrl,
+        MAX_RESUME_PAGES: '7',
         DATA_DIR: E2E_DATA_DIR,
         MIGRATIONS_DIR: './apps/api/migrations',
         HOST: '127.0.0.1',

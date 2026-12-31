@@ -35,7 +35,9 @@ describe('extractResumePdfText post-open error handling', () => {
     unpdfMocks.getDocumentProxy.mockResolvedValue({ numPages: 1, loadingTask: { destroy } });
     unpdfMocks.getMeta.mockRejectedValue(new Error('corrupt xref stream'));
 
-    await expect(extractResumePdfText(pdfPath, pdfBytes)).rejects.toMatchObject({
+    await expect(
+      extractResumePdfText(pdfPath, pdfBytes, { maxResumePages: 10 }),
+    ).rejects.toMatchObject({
       name: 'AppError',
       status: 422,
       code: 'UNPROCESSABLE_ENTITY',
@@ -53,7 +55,9 @@ describe('extractResumePdfText post-open error handling', () => {
     });
     unpdfMocks.extractText.mockRejectedValue(passwordErr);
 
-    await expect(extractResumePdfText(pdfPath, pdfBytes)).rejects.toMatchObject({
+    await expect(
+      extractResumePdfText(pdfPath, pdfBytes, { maxResumePages: 10 }),
+    ).rejects.toMatchObject({
       name: 'AppError',
       status: 422,
       code: 'UNPROCESSABLE_ENTITY',
@@ -73,7 +77,7 @@ describe('extractResumePdfText post-open error handling', () => {
 
     let caught: unknown;
     try {
-      await extractResumePdfText(pdfPath, pdfBytes, { logger: { warn } });
+      await extractResumePdfText(pdfPath, pdfBytes, { maxResumePages: 10, logger: { warn } });
     } catch (error) {
       caught = error;
     }
@@ -93,7 +97,10 @@ describe('extractResumePdfText post-open error handling', () => {
     unpdfMocks.getMeta.mockResolvedValue({ info: {} });
     unpdfMocks.extractText.mockResolvedValue({ text: body });
 
-    const extracted = await extractResumePdfText(pdfPath, pdfBytes, { logger: { warn } });
+    const extracted = await extractResumePdfText(pdfPath, pdfBytes, {
+      maxResumePages: 10,
+      logger: { warn },
+    });
     expect(extracted).toBe(body.trim());
     expect(warn).toHaveBeenCalledWith('Failed to destroy PDF loading task', { error: destroyErr });
   });

@@ -15,7 +15,12 @@ const DEFAULT_PREFS: PreferencesDto = {
   freehireCountriesOnly: false,
   updatedAt: '2026-12-28T10:00:00.000Z',
   runLimits: { maxFetchedPerRun: 500, maxJobsScoredPerRun: 50, maxPagesPerPhrase: 3 },
-  resumeLimits: { maxResumes: 5, maxResumeBytes: 5_242_880, maxResumeChars: 6000 },
+  resumeLimits: {
+    maxResumes: 5,
+    maxResumeBytes: 5_242_880,
+    maxResumePages: 10,
+    maxResumeChars: 6000,
+  },
 };
 
 const SAMPLE_RESUME: ResumeDto = {
@@ -375,7 +380,7 @@ describe('ResumesSection', () => {
     );
   });
 
-  it('formats custom maxResumeBytes and maxResumeChars in upload guidance', async () => {
+  it('shows custom resume limits in upload guidance', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
@@ -385,6 +390,7 @@ describe('ResumesSection', () => {
             resumeLimits: {
               maxResumes: 4,
               maxResumeBytes: 2_621_440,
+              maxResumePages: 1,
               maxResumeChars: 8500,
             },
           });
@@ -397,7 +403,7 @@ describe('ResumesSection', () => {
 
     expect(
       await screen.findByText(
-        'Upload up to 4 text-based PDFs (2.50 MB, 10 pages max). Contact info is redacted and text is capped at 8,500 characters before scoring.',
+        'Upload up to 4 text-based PDFs (2.50 MB, 1 page max). Contact info is redacted and text is capped at 8,500 characters before scoring.',
       ),
     ).toBeInTheDocument();
   });

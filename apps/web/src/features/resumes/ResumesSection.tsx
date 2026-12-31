@@ -277,8 +277,8 @@ export function ResumesSection() {
           </h2>
           <p className="mt-1 text-dense text-ink-secondary">
             {resumeLimits
-              ? `Upload up to ${resumeLimits.maxResumes} text-based PDFs (${formatMaxResumeBytes(resumeLimits.maxResumeBytes)}, 10 pages max). Contact info is redacted and text is capped at ${resumeLimits.maxResumeChars.toLocaleString()} characters before scoring.`
-              : 'Upload text-based PDFs (10 pages max). Contact info is redacted before scoring.'}
+              ? `Upload up to ${resumeLimits.maxResumes} text-based PDFs (${formatMaxResumeBytes(resumeLimits.maxResumeBytes)}, ${resumeLimits.maxResumePages} ${resumeLimits.maxResumePages === 1 ? 'page' : 'pages'} max). Contact info is redacted and text is capped at ${resumeLimits.maxResumeChars.toLocaleString()} characters before scoring.`
+              : 'Upload text-based PDFs. Contact info is redacted before scoring.'}
           </p>
         </div>
         <span className="rounded-sm bg-surface-subtle px-2 py-0.5 font-mono text-label text-ink-secondary tabular-nums">

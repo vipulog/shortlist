@@ -103,7 +103,12 @@ async function seedOwner(): Promise<void> {
 
 function buildResumesTestApp(
   dataDir: string,
-  overrides: { maxResumeBytes?: number; maxResumeChars?: number; maxResumes?: number } = {},
+  overrides: {
+    maxResumeBytes?: number;
+    maxResumePages?: number;
+    maxResumeChars?: number;
+    maxResumes?: number;
+  } = {},
 ): Express {
   const config = loadConfig({
     NODE_ENV: 'test',
@@ -111,6 +116,7 @@ function buildResumesTestApp(
     DATA_DIR: dataDir,
     APP_ORIGINS: DEFAULT_TEST_ORIGIN,
     ...(overrides.maxResumeBytes ? { MAX_RESUME_BYTES: String(overrides.maxResumeBytes) } : {}),
+    MAX_RESUME_PAGES: overrides.maxResumePages?.toString(),
     ...(overrides.maxResumeChars ? { MAX_RESUME_CHARS: String(overrides.maxResumeChars) } : {}),
     ...(overrides.maxResumes ? { MAX_RESUMES: String(overrides.maxResumes) } : {}),
   });
@@ -194,6 +200,24 @@ describe('resumes integration', () => {
         { id: '22222222-2222-2222-2222-222222222222', sha256: 'b'.repeat(64) },
       ]),
     );
+  });
+
+  it('accepts the configured page limit and rejects a longer replacement', async () => {
+    const dataDir = await createTempDataDir();
+    const req = createTestRequest(buildResumesTestApp(dataDir, { maxResumePages: 1 }));
+    const created = await req
+      .post('/api/resumes')
+      .field('label', 'CV')
+      .attach('file', makeUniqueValidPdf('single'), 'single.pdf');
+    expect(created.status).toBe(201);
+
+    const page = Array<string>(6).fill('Built and maintained backend services.');
+    const replacement = await req
+      .put(`/api/resumes/${created.body.id}`)
+      .field('label', 'CV')
+      .attach('file', buildSyntheticPdf([page, page]), 'double.pdf');
+    expect(replacement.status).toBe(422);
+    expect(replacement.body.error.message).toContain('1-page limit');
   });
 
   it('rejects non-PDF, oversized, empty/scanned (<200 chars), and >10-page PDFs', async () => {

@@ -3,7 +3,6 @@ import fs from 'node:fs/promises';
 import { extractText, getDocumentProxy, getMeta } from 'unpdf';
 import { AppError, hasPdfMagicBytes, type Logger } from '../../core/index.js';
 
-export const MAX_RESUME_PAGES = 10;
 export const MIN_RESUME_NON_WS_CHARS = 200;
 
 function isPasswordOrEncryptionError(error: unknown): boolean {
@@ -44,8 +43,8 @@ export async function readFileBytesNoFollow(filePath: string): Promise<Buffer> {
 
 export async function extractResumePdfText(
   filePath: string,
-  bytes?: Buffer,
-  options?: { logger?: Pick<Logger, 'warn'> },
+  bytes: Buffer | undefined,
+  options: { maxResumePages: number; logger?: Pick<Logger, 'warn'> },
 ): Promise<string> {
   const validMagic = await hasPdfMagicBytes(filePath);
   if (!validMagic) {
@@ -73,11 +72,11 @@ export async function extractResumePdfText(
       );
     }
 
-    if (pdf.numPages > MAX_RESUME_PAGES) {
+    if (pdf.numPages > options.maxResumePages) {
       throw new AppError(
         422,
         'UNPROCESSABLE_ENTITY',
-        `Resume PDF exceeds the ${MAX_RESUME_PAGES}-page limit (got ${pdf.numPages} pages).`,
+        `Resume PDF exceeds the ${options.maxResumePages}-page limit (got ${pdf.numPages} pages).`,
       );
     }
 
@@ -99,7 +98,7 @@ export async function extractResumePdfText(
     try {
       await pdf.loadingTask.destroy();
     } catch (destroyError) {
-      options?.logger?.warn('Failed to destroy PDF loading task', { error: destroyError });
+      options.logger?.warn('Failed to destroy PDF loading task', { error: destroyError });
     }
   }
 }

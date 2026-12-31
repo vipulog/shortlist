@@ -145,6 +145,7 @@ export function createAppRuntime(deps: AppDeps): AppRuntime {
       {
         maxResumes: deps.config.maxResumes,
         maxResumeBytes: deps.config.maxResumeBytes,
+        maxResumePages: deps.config.maxResumePages,
         maxResumeChars: deps.config.maxResumeChars,
       },
     ),

@@ -95,6 +95,7 @@ test.describe.serial('Shortlist offline smoke flows', () => {
     await expect(page).toHaveURL(/\/settings$/);
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
 
+    await expect(page.getByText(/7 pages max/)).toBeVisible();
     await page.getByLabel('Resume label').fill('Backend Resume');
     await page.getByLabel('PDF file').setInputFiles(SAMPLE_PDF_PATH);
     await page.getByRole('button', { name: 'Upload PDF' }).click();

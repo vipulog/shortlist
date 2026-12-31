@@ -8,6 +8,10 @@ const BASE_ENV = {
 };
 
 describe('loadConfig', () => {
+  it.each(['0', '-1', '1.5'])('rejects MAX_RESUME_PAGES=%s', (value) => {
+    expect(() => loadConfig({ ...BASE_ENV, MAX_RESUME_PAGES: value })).toThrow(ZodError);
+  });
+
   it('allows MAX_RESUME_BYTES up to 5242880 and rejects 5242881', () => {
     expect(loadConfig(BASE_ENV).maxResumeBytes).toBe(5242880);
     expect(loadConfig({ ...BASE_ENV, MAX_RESUME_BYTES: '5242880' }).maxResumeBytes).toBe(5242880);
