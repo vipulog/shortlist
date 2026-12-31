@@ -154,9 +154,45 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  self-host:
+    name: Self-host smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: deploy
+    env:
+      COMPOSE_PROJECT_NAME: shortlist-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Initialize and build the owner stack
+        run: |
+          sh init.sh
+          test "$(stat -c %a .env)" = 600
+          test "$(stat -c %a .env.app)" = 600
+          if sh init.sh; then
+            echo "Unexpectedly overwrote deployment settings"
+            exit 1
+          fi
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 120
+
+      - name: Verify first boot and persistence across container recreation
+        run: bash ../scripts/smoke-self-host.sh
+
+      - name: Inspect service status
+        if: failure()
+        run: docker compose ps --all
+
+      - name: Remove disposable CI volumes
+        if: always()
+        run: docker compose down --volumes
+
   deploy-demo:
     name: Deploy demo to GitHub Pages
-    needs: [hygiene, verify, e2e]
+    needs: [hygiene, verify, e2e, self-host]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
