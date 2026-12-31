@@ -164,6 +164,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     concurrency:
       group: github-pages
+      queue: max
       cancel-in-progress: false
     steps:
       # A slower earlier run can reach this job after a newer commit has deployed.
