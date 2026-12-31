@@ -1,3 +1,4 @@
+import { isDemo } from '../../app/mode.js';
 import {
   APPLICATION_STATUSES,
   VIEW_STATUSES,
@@ -135,8 +136,8 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
   const notesDirty = Boolean(
     job && notesDraft?.jobId === jobId && currentNotes !== job.application.notes,
   );
-  const safeCanonicalUrl = isSafeHttpUrl(job?.canonicalUrl);
-  const safeApplyUrl = isSafeHttpUrl(job?.applyUrl);
+  const safeCanonicalUrl = isDemo ? null : isSafeHttpUrl(job?.canonicalUrl);
+  const safeApplyUrl = isDemo ? null : isSafeHttpUrl(job?.applyUrl);
   const activeRescoreError = rescoreError?.jobId === jobId ? rescoreError.message : null;
   const activePatchError = patchError?.jobId === jobId ? patchError.message : null;
   const isCircuitPaused =
@@ -274,7 +275,7 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
                         onClick={() => patchMutation.mutate({ status: 'applied' })}
                         className="rounded-md bg-accent px-2.5 py-1 text-label font-medium text-surface hover:bg-accent-hover disabled:opacity-50"
                       >
-                        Apply
+                        {isDemo ? 'Mark applied' : 'Apply'}
                       </button>
                     ) : null}
                     {job.application.status !== 'dismissed' ? (
@@ -409,7 +410,11 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
                     id="drawer-notes"
                     value={currentNotes}
                     onChange={(event) => setNotesDraft({ jobId, value: event.target.value })}
-                    placeholder="Scratchpad for contacts, prep notes, or compensation details..."
+                    placeholder={
+                      isDemo
+                        ? 'Try a sample note. Avoid personal details.'
+                        : 'Scratchpad for contacts, prep notes, or compensation details...'
+                    }
                     className="mt-1 min-h-[120px] w-full rounded-md border border-border-strong bg-surface p-3 text-body text-ink"
                   />
                 </div>
@@ -419,7 +424,7 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <h3 className="text-label font-medium tracking-wide text-ink-secondary uppercase">
-                      Match evaluation
+                      Match evaluation {isDemo ? '· Example' : null}
                     </h3>
                     {job.isStale ? (
                       <span className="rounded-sm bg-warning-tint px-1.5 py-0.5 text-label font-medium text-warning">
@@ -427,17 +432,19 @@ export function JobDetailDrawer({ jobId, resumes, onClose }: JobDetailDrawerProp
                       </span>
                     ) : null}
                   </div>
-                  <button
-                    type="button"
-                    disabled={rescoreMutation.isPending}
-                    onClick={() => rescoreMutation.mutate()}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-label font-medium text-ink hover:bg-surface-subtle disabled:opacity-50"
-                  >
-                    <RefreshCw
-                      className={`h-3.5 w-3.5 ${rescoreMutation.isPending ? 'animate-spin' : ''}`}
-                    />
-                    {rescoreMutation.isPending ? 'Re-scoring...' : 'Re-score'}
-                  </button>
+                  {!isDemo ? (
+                    <button
+                      type="button"
+                      disabled={rescoreMutation.isPending}
+                      onClick={() => rescoreMutation.mutate()}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-label font-medium text-ink hover:bg-surface-subtle disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${rescoreMutation.isPending ? 'animate-spin' : ''}`}
+                      />
+                      {rescoreMutation.isPending ? 'Re-scoring...' : 'Re-score'}
+                    </button>
+                  ) : null}
                 </div>
 
                 {activeRescoreError ? (

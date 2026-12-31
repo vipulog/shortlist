@@ -1,5 +1,7 @@
 # Jobs Specification
 
+The following describes the owner build. See [interactive demo](demo-mode.md) for the separate static build and its supported actions.
+
 ## Scope
 
 Discovery-safe job storage, URL canonicalization, whole-word title exclusion helpers, paginated job listing with staleness detection, job detail retrieval, manual JD intake, and the React workspace (`Matches`, `Saved`, `Pipeline`, `Archive`).
@@ -18,7 +20,7 @@ Discovery-safe job storage, URL canonicalization, whole-word title exclusion hel
 
 - Parameterized `JobsWorkspace` accepting `view: ApplicationView` (`matches`, `saved`, `pipeline`, `archive`).
 - Compact `SummaryStrip` on `Matches` linking overdue follow-ups and active interviews to `/pipeline`, unreviewed matches to `/matches`, and last run status to `/runs`.
-- Filter toolbar (search, minimum score, max years + include unknown, source, sort date/score, clear link) and dense `48px–56px` rows with `tabular-nums`. Dates and overdue follow-up checks format against `AuthMe.ownerTz` (falling back to browser locale timezone until loaded).
+- Filter toolbar (search, minimum score, max years + include unknown, source, sort date/score, clear link) and dense `48px–56px` rows with `tabular-nums`. Pipeline rows keep status and follow-up dates visible on narrow screens, with an explicit overdue label. Dates and overdue follow-up checks format against `AuthMe.ownerTz` (falling back to browser locale timezone until loaded).
 - Setup banner on `Matches` linking to `/settings` whenever no resumes or search phrases exist, even when postings already exist.
 - Slide-over `JobDetailDrawer` (`560px` wide at `>= 640px`, full-width mobile) rendering `jdText` and `reasoning` as plain text (`whitespace-pre-wrap`, `68ch` max width), `riskNotes` in a warning-tint callout, `http:`/`https:` outbound links with `rel="noopener noreferrer"`, mutable notes scratchpad (`min-h-[120px]`), `isStale` badge, and per-job `Re-score` button handling `409`, `502`, and `503`. Uses `useDialogFocus` (focus trap, background `inert`, `Escape` dismissal, initial focus on the close button, and focus restoration when no modal dialog remains mounted).
 - `PasteJdModal` submitting to `POST /api/jobs/manual` and invalidating `['jobs']` and `['summary']`. Shares `useDialogFocus` (via `Modal`) with `busy` dismissal guard and initial focus on the Title input, clears validation errors on close, and hands off to `JobDetailDrawer` on submit (closing the modal and setting `selectedJobId` in the same commit so `useDialogFocus` skips restoring focus behind the newly mounted drawer).

@@ -42,6 +42,7 @@ requireBuildArtifacts();
 export default defineConfig({
   testDir: E2E_DIR,
   testMatch: '**/*.spec.ts',
+  testIgnore: 'demo.spec.ts',
   workers: 1,
   fullyParallel: false,
   forbidOnly: Boolean(process.env['CI']),

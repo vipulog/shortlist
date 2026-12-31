@@ -2,6 +2,21 @@
 
 Single-user, self-hosted web application for discovering job postings, scoring them against uploaded PDF resumes (default limit 5, configurable via `MAX_RESUMES`), recommending the best resume per job, and tracking applications through one status pipeline.
 
+[Try the interactive demo locally](#interactive-demo) or [set up your own workspace](#setup).
+
+## Interactive demo
+
+With the [prerequisites](#prerequisites) for Node.js and pnpm installed, run:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm dev:demo
+```
+
+Open the local URL printed by Vite. No PostgreSQL, API, account, PDF files or model credentials are required. Open **Backend Engineer** at Northstar Labs to see why a strong match can still have warning signs. Try choosing a resume, marking a job applied, and setting a follow-up. The jobs, resumes, scores and runs are fictional. Each tab has its own workspace. Refresh or select **Reset demo** to discard edits.
+
+Run **`pnpm build:demo`** to generate `apps/web/demo/dist/`, then **`pnpm preview:demo`** to preview it on port 4173. To host it, publish only the contents of that directory on a separate static hostname without an API proxy. Relative assets and hash routes such as `#/pipeline` work under a subdirectory without a rewrite rule. The standard build still requires owner authentication. See the [demo spec](docs/specs/demo-mode.md) for the supported actions.
+
 ## Stack
 
 - **Frontend (`apps/web`):** React 19, TypeScript, Vite, Tailwind CSS v4, React Router, TanStack Query, Lucide icons
@@ -13,7 +28,7 @@ Single-user, self-hosted web application for discovering job postings, scoring t
 
 - Node.js `>=22.12.0` (see `.node-version`)
 - `pnpm` matching `packageManager` in `package.json`
-- PostgreSQL 17
+- PostgreSQL 17 for the owner workspace only
 
 ## Setup
 
@@ -57,6 +72,7 @@ All workspace commands live in `package.json`:
 - `pnpm typecheck` — builds contracts and runs `tsc --noEmit` across all packages and `tests/e2e/tsconfig.json`
 - `pnpm test:unit` — runs unit tests in contracts, api, and web
 - `pnpm test:integration` — runs API integration tests against `TEST_DATABASE_URL` (requires PostgreSQL running locally and `TEST_DATABASE_URL` ending with `_test` exported in your shell because `.env` is not loaded automatically)
+- `pnpm test:e2e:demo` — builds the static demo and runs offline Playwright tests on port 4174 with Chromium, without the API or database
 - `pnpm test:e2e` — runs offline Playwright smoke tests (requires PostgreSQL running locally, `TEST_DATABASE_URL` ending with `_test` exported in your shell since `.env` is not loaded automatically, a prior `pnpm build`, Playwright Chromium via `pnpm exec playwright install chromium`, and free ports `3100` (`E2E_API_PORT`/`API_PORT`), `4173`, and `4199`)
 - `pnpm check` — runs build, format check, lint, typecheck, unit, and integration tests (requires PostgreSQL running locally and `TEST_DATABASE_URL` set as above)
 

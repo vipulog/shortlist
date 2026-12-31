@@ -1,3 +1,4 @@
+import { isDemo } from '../../app/mode.js';
 import type { PreferencesDto, ResumeDto } from '@shortlist/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Eye, EyeOff, FileText, Pencil, Trash2, Upload } from 'lucide-react';
@@ -276,9 +277,11 @@ export function ResumesSection() {
             Resumes
           </h2>
           <p className="mt-1 text-dense text-ink-secondary">
-            {resumeLimits
-              ? `Upload up to ${resumeLimits.maxResumes} text-based PDFs (${formatMaxResumeBytes(resumeLimits.maxResumeBytes)}, ${resumeLimits.maxResumePages} ${resumeLimits.maxResumePages === 1 ? 'page' : 'pages'} max). Contact info is redacted and text is capped at ${resumeLimits.maxResumeChars.toLocaleString()} characters before scoring.`
-              : 'Upload text-based PDFs. Contact info is redacted before scoring.'}
+            {isDemo
+              ? 'Preview the text behind the sample recommendations. Uploads and downloads are off in the demo.'
+              : resumeLimits
+                ? `Upload up to ${resumeLimits.maxResumes} text-based PDFs (${formatMaxResumeBytes(resumeLimits.maxResumeBytes)}, ${resumeLimits.maxResumePages} ${resumeLimits.maxResumePages === 1 ? 'page' : 'pages'} max). Contact info is redacted and text is capped at ${resumeLimits.maxResumeChars.toLocaleString()} characters before scoring.`
+                : 'Upload text-based PDFs. Contact info is redacted before scoring.'}
           </p>
         </div>
         <span className="rounded-sm bg-surface-subtle px-2 py-0.5 font-mono text-label text-ink-secondary tabular-nums">
@@ -311,69 +314,74 @@ export function ResumesSection() {
         </div>
       ) : null}
 
-      <form
-        onSubmit={handleUpload}
-        className="mt-5 rounded-md border border-border bg-surface-subtle p-4"
-        noValidate
-      >
-        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <div>
-            <label htmlFor="resume-upload-label" className="block text-label font-medium text-ink">
-              Resume label
-            </label>
-            <input
-              id="resume-upload-label"
-              type="text"
-              maxLength={120}
-              placeholder="e.g. Backend Engineer"
-              value={uploadLabel}
+      {!isDemo ? (
+        <form
+          onSubmit={handleUpload}
+          className="mt-5 rounded-md border border-border bg-surface-subtle p-4"
+          noValidate
+        >
+          <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <div>
+              <label
+                htmlFor="resume-upload-label"
+                className="block text-label font-medium text-ink"
+              >
+                Resume label
+              </label>
+              <input
+                id="resume-upload-label"
+                type="text"
+                maxLength={120}
+                placeholder="e.g. Backend Engineer"
+                value={uploadLabel}
+                disabled={uploadDisabled}
+                onChange={(event) => setUploadLabel(event.target.value)}
+                className="mt-1 block h-8 w-full rounded-md border border-border-strong bg-surface px-2.5 text-dense text-ink disabled:bg-surface-muted"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="resume-upload-file" className="block text-label font-medium text-ink">
+                PDF file
+              </label>
+              <input
+                ref={uploadInputRef}
+                id="resume-upload-file"
+                type="file"
+                accept="application/pdf,.pdf"
+                disabled={uploadDisabled}
+                onChange={(event) => setUploadFile(event.target.files?.[0] ?? null)}
+                className="mt-1 block h-8 w-full rounded-md border border-border-strong bg-surface px-2 py-1 text-dense text-ink file:mr-2 file:rounded-sm file:border-0 file:bg-surface-subtle file:px-2 file:py-0.5 file:text-label file:font-medium file:text-ink disabled:bg-surface-muted"
+              />
+            </div>
+
+            <button
+              type="submit"
               disabled={uploadDisabled}
-              onChange={(event) => setUploadLabel(event.target.value)}
-              className="mt-1 block h-8 w-full rounded-md border border-border-strong bg-surface px-2.5 text-dense text-ink disabled:bg-surface-muted"
-            />
+              aria-describedby={uploadDisabledReason ? 'resume-upload-status' : undefined}
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-accent px-3 text-dense font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+              {uploading ? 'Uploading…' : 'Upload PDF'}
+            </button>
           </div>
 
-          <div>
-            <label htmlFor="resume-upload-file" className="block text-label font-medium text-ink">
-              PDF file
-            </label>
-            <input
-              ref={uploadInputRef}
-              id="resume-upload-file"
-              type="file"
-              accept="application/pdf,.pdf"
-              disabled={uploadDisabled}
-              onChange={(event) => setUploadFile(event.target.files?.[0] ?? null)}
-              className="mt-1 block h-8 w-full rounded-md border border-border-strong bg-surface px-2 py-1 text-dense text-ink file:mr-2 file:rounded-sm file:border-0 file:bg-surface-subtle file:px-2 file:py-0.5 file:text-label file:font-medium file:text-ink disabled:bg-surface-muted"
-            />
-          </div>
+          {uploadDisabledReason ? (
+            <p id="resume-upload-status" className="mt-2 text-label text-ink-secondary">
+              {uploadDisabledReason}
+            </p>
+          ) : null}
 
-          <button
-            type="submit"
-            disabled={uploadDisabled}
-            aria-describedby={uploadDisabledReason ? 'resume-upload-status' : undefined}
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-accent px-3 text-dense font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-            {uploading ? 'Uploading…' : 'Upload PDF'}
-          </button>
-        </div>
-
-        {uploadDisabledReason ? (
-          <p id="resume-upload-status" className="mt-2 text-label text-ink-secondary">
-            {uploadDisabledReason}
-          </p>
-        ) : null}
-
-        {uploadError ? (
-          <div
-            role="alert"
-            className="mt-3 rounded-md border border-danger bg-danger-tint px-3 py-2 text-dense text-danger whitespace-pre-wrap"
-          >
-            {uploadError}
-          </div>
-        ) : null}
-      </form>
+          {uploadError ? (
+            <div
+              role="alert"
+              className="mt-3 rounded-md border border-danger bg-danger-tint px-3 py-2 text-dense text-danger whitespace-pre-wrap"
+            >
+              {uploadError}
+            </div>
+          ) : null}
+        </form>
+      ) : null}
 
       <div className="mt-5">
         {resumesQuery.isLoading ? (
@@ -420,7 +428,7 @@ export function ResumesSection() {
                       <p className="mt-0.5 text-label text-ink-secondary tabular-nums">
                         {resume.originalFilename} · {formatBytes(resume.byteSize)} · Updated{' '}
                         {formatIsoDateInTimeZone(resume.updatedAt, ownerTz)} ·{' '}
-                        {resume.scrubbedText.length} chars sent
+                        {resume.scrubbedText.length} {isDemo ? 'preview characters' : 'chars sent'}
                       </p>
                     </div>
 
@@ -445,40 +453,44 @@ export function ResumesSection() {
                         {isPreviewOpen ? 'Hide preview' : 'Preview'}
                       </button>
 
-                      <a
-                        href={`/api/resumes/${encodeURIComponent(resume.id)}/file`}
-                        download
-                        rel="noopener noreferrer"
-                        className="inline-flex h-8 items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 text-label font-medium text-ink hover:bg-surface-subtle"
-                      >
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        Download
-                      </a>
+                      {!isDemo ? (
+                        <>
+                          <a
+                            href={`/api/resumes/${encodeURIComponent(resume.id)}/file`}
+                            download
+                            rel="noopener noreferrer"
+                            className="inline-flex h-8 items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 text-label font-medium text-ink hover:bg-surface-subtle"
+                          >
+                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                            Download
+                          </a>
 
-                      <button
-                        type="button"
-                        onClick={() => (isEditing ? setEditingId(null) : startEdit(resume))}
-                        className="inline-flex h-8 items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 text-label font-medium text-ink hover:bg-surface-subtle"
-                      >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                        Edit
-                      </button>
+                          <button
+                            type="button"
+                            onClick={() => (isEditing ? setEditingId(null) : startEdit(resume))}
+                            className="inline-flex h-8 items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 text-label font-medium text-ink hover:bg-surface-subtle"
+                          >
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            Edit
+                          </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDeleteError(null);
-                          setPendingDelete(resume);
-                        }}
-                        className="inline-flex h-8 items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 text-label font-medium text-danger hover:bg-danger-tint"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        Delete
-                      </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeleteError(null);
+                              setPendingDelete(resume);
+                            }}
+                            className="inline-flex h-8 items-center gap-1 rounded-md border border-border-strong bg-surface px-2.5 text-label font-medium text-danger hover:bg-danger-tint"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Delete
+                          </button>
+                        </>
+                      ) : null}
                     </div>
                   </div>
 
-                  {isEditing ? (
+                  {!isDemo && isEditing ? (
                     <form
                       onSubmit={(event) => void handleEditSubmit(event, resume.id)}
                       className="mt-3 rounded-md border border-border bg-surface-subtle p-3"
@@ -552,7 +564,9 @@ export function ResumesSection() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-label font-medium text-ink">
                           {previewMode === 'scrubbed'
-                            ? 'Contact-info-redacted preview (sent to scoring with closing tags escaped)'
+                            ? isDemo
+                              ? 'Contact-info-redacted preview'
+                              : 'Contact-info-redacted preview (sent to scoring with closing tags escaped)'
                             : 'Raw extracted PDF text'}
                         </p>
                         <div className="flex rounded-md border border-border bg-surface p-0.5">
@@ -600,7 +614,7 @@ export function ResumesSection() {
         )}
       </div>
 
-      {pendingDelete ? (
+      {!isDemo && pendingDelete ? (
         <DeleteResumeModal
           resume={pendingDelete}
           deleting={deleting}

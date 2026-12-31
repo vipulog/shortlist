@@ -18,7 +18,11 @@
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
     "db:migrate": "pnpm --filter @shortlist/api db:migrate",
     "db:migrate:down": "pnpm --filter @shortlist/api db:migrate:down",
-    "check": "pnpm build && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test:integration"
+    "check": "pnpm build && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test:integration",
+    "dev:demo": "pnpm --filter @shortlist/contracts build && pnpm --filter @shortlist/web dev --mode demo",
+    "build:demo": "pnpm --filter @shortlist/contracts build && pnpm --filter @shortlist/web build --mode demo",
+    "preview:demo": "pnpm --filter @shortlist/web preview --mode demo",
+    "test:e2e:demo": "pnpm build:demo && playwright test --config tests/e2e/demo.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10",

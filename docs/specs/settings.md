@@ -1,5 +1,7 @@
 # Spec: Settings Page
 
+The following describes the owner build. See [interactive demo](demo-mode.md) for the separate static build and its supported actions.
+
 ## Goal
 
 Provide one calm `/settings` view composing resume management, search/discovery preferences, LLM configuration status, and owner sign-out.

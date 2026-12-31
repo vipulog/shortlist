@@ -1,3 +1,4 @@
+import { isDemo } from '../../app/mode.js';
 import {
   FREEHIRE_SOURCE_TYPES,
   type FreehireSourceType,
@@ -378,8 +379,9 @@ export function PreferencesSection() {
           Search Preferences
         </h2>
         <p className="mt-1 text-dense text-ink-secondary">
-          Configure discovery phrases, whole-word title exclusions, and default freehire query
-          filters.
+          {isDemo
+            ? 'These settings describe the sample searches in Runs.'
+            : 'Configure discovery phrases, whole-word title exclusions, and default freehire query filters.'}
         </p>
       </div>
 
@@ -402,6 +404,33 @@ export function PreferencesSection() {
             Retry
           </button>
         </div>
+      ) : isDemo ? (
+        <dl className="mt-4 grid gap-4 text-dense sm:grid-cols-2">
+          <div>
+            <dt className="font-medium">Target search phrases</dt>
+            <dd>{preferencesQuery.data.targetSearchPhrases.join(', ')}</dd>
+          </div>
+          <div>
+            <dt className="font-medium">Excluded title words</dt>
+            <dd>{preferencesQuery.data.excludedTitleWords.join(', ')}</dd>
+          </div>
+          <div>
+            <dt className="font-medium">Country</dt>
+            <dd>
+              {preferencesQuery.data.country.toUpperCase()}{' '}
+              {preferencesQuery.data.freehireCountriesOnly
+                ? '(strict)'
+                : '(broader matches allowed)'}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium">Sources and window</dt>
+            <dd>
+              {preferencesQuery.data.freehireSourceTypes.join(', ')} ·{' '}
+              {preferencesQuery.data.freehireOpenWithinDays} days
+            </dd>
+          </div>
+        </dl>
       ) : (
         <PreferencesForm
           key={preferencesQuery.data.updatedAt}

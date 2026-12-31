@@ -1,3 +1,5 @@
+import { DemoBanner } from '../demo/DemoBanner.js';
+import { isDemo } from './mode.js';
 import { useQueryClient } from '@tanstack/react-query';
 import { Activity, Archive, Bookmark, Columns3, Inbox, LogOut, Settings } from 'lucide-react';
 import { useState } from 'react';
@@ -64,29 +66,32 @@ export function AppShell() {
           ))}
         </nav>
 
-        <div className="order-2 lg:order-none lg:mt-auto lg:border-t lg:border-border lg:pt-3">
-          {signOutError ? (
-            <p
-              role="alert"
-              className="mb-2 rounded-md border border-danger bg-danger-tint px-2.5 py-1.5 text-label text-danger whitespace-pre-wrap"
+        {!isDemo ? (
+          <div className="order-2 lg:order-none lg:mt-auto lg:border-t lg:border-border lg:pt-3">
+            {signOutError ? (
+              <p
+                role="alert"
+                className="mb-2 rounded-md border border-danger bg-danger-tint px-2.5 py-1.5 text-label text-danger whitespace-pre-wrap"
+              >
+                {signOutError}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={() => void handleSignOut()}
+              className="inline-flex h-8 w-full items-center justify-center gap-2 rounded-md border border-border-strong bg-surface px-2.5 text-dense font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-60 lg:justify-start lg:border-transparent"
             >
-              {signOutError}
-            </p>
-          ) : null}
-          <button
-            type="button"
-            disabled={signingOut}
-            onClick={() => void handleSignOut()}
-            className="inline-flex h-8 w-full items-center justify-center gap-2 rounded-md border border-border-strong bg-surface px-2.5 text-dense font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-60 lg:justify-start lg:border-transparent"
-          >
-            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{signingOut ? 'Signing out…' : 'Sign out'}</span>
-          </button>
-        </div>
+              <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{signingOut ? 'Signing out…' : 'Sign out'}</span>
+            </button>
+          </div>
+        ) : null}
       </aside>
 
       <main className="min-w-0 flex-1">
         <div className="mx-auto w-full max-w-[1280px] p-4 lg:p-6">
+          {isDemo ? <DemoBanner /> : null}
           <Outlet />
         </div>
       </main>

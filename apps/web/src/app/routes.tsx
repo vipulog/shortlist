@@ -1,5 +1,7 @@
 import { Suspense, type ReactNode } from 'react';
 import { Navigate, type RouteObject } from 'react-router';
+import { isDemo } from './mode.js';
+import { AppShell } from './AppShell.js';
 import { AuthGuard } from './AuthGuard.js';
 import { JobsWorkspace, LoginPage, RunsPage, SettingsPage, SetupPage } from './lazyPages.js';
 
@@ -31,23 +33,24 @@ function withSuspense(node: ReactNode, fallback: ReactNode = workspaceFallback):
   return <Suspense fallback={fallback}>{node}</Suspense>;
 }
 
-export const appRoutes: RouteObject[] = [
-  { path: '/setup', element: withSuspense(<SetupPage />, authFallback) },
-  { path: '/login', element: withSuspense(<LoginPage />, authFallback) },
+const workspace: RouteObject[] = [
+  { path: '/', element: <Navigate to="/matches" replace /> },
+  { path: '/matches', element: withSuspense(<JobsWorkspace key="matches" view="matches" />) },
+  { path: '/saved', element: withSuspense(<JobsWorkspace key="saved" view="saved" />) },
   {
-    element: <AuthGuard />,
-    children: [
-      { path: '/', element: <Navigate to="/matches" replace /> },
-      { path: '/matches', element: withSuspense(<JobsWorkspace key="matches" view="matches" />) },
-      { path: '/saved', element: withSuspense(<JobsWorkspace key="saved" view="saved" />) },
-      {
-        path: '/pipeline',
-        element: withSuspense(<JobsWorkspace key="pipeline" view="pipeline" />),
-      },
-      { path: '/archive', element: withSuspense(<JobsWorkspace key="archive" view="archive" />) },
-      { path: '/runs', element: withSuspense(<RunsPage />) },
-      { path: '/settings', element: withSuspense(<SettingsPage />) },
-      { path: '*', element: <Navigate to="/matches" replace /> },
-    ],
+    path: '/pipeline',
+    element: withSuspense(<JobsWorkspace key="pipeline" view="pipeline" />),
   },
+  { path: '/archive', element: withSuspense(<JobsWorkspace key="archive" view="archive" />) },
+  { path: '/runs', element: withSuspense(<RunsPage />) },
+  { path: '/settings', element: withSuspense(<SettingsPage />) },
+  { path: '*', element: <Navigate to="/matches" replace /> },
 ];
+
+export const appRoutes: RouteObject[] = isDemo
+  ? [{ element: <AppShell />, children: workspace }]
+  : [
+      { path: '/setup', element: withSuspense(<SetupPage />, authFallback) },
+      { path: '/login', element: withSuspense(<LoginPage />, authFallback) },
+      { element: <AuthGuard />, children: workspace },
+    ];

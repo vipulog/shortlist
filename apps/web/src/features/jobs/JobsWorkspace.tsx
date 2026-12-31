@@ -1,3 +1,4 @@
+import { isDemo } from '../../app/mode.js';
 import type {
   ApplicationDto,
   ApplicationStatus,
@@ -100,6 +101,7 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
 
   const meta = VIEW_META[view];
   const isMatches = view === 'matches';
+  const isPipeline = view === 'pipeline';
 
   const jobsQuery = useQuery({
     queryKey: ['jobs', view, filters],
@@ -172,16 +174,22 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-page-title font-semibold text-ink">{meta.title}</h1>
-          <p className="mt-0.5 text-dense text-ink-secondary">{meta.subtitle}</p>
+          <p className="mt-0.5 text-dense text-ink-secondary">
+            {isDemo && isMatches
+              ? 'Open a role to see why a resume fits and what to watch for.'
+              : meta.subtitle}
+          </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setIsPasteOpen(true)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-dense font-medium text-surface transition-colors hover:bg-accent-hover"
-        >
-          <Plus className="h-4 w-4" />
-          Paste JD
-        </button>
+        {!isDemo ? (
+          <button
+            type="button"
+            onClick={() => setIsPasteOpen(true)}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-dense font-medium text-surface transition-colors hover:bg-accent-hover"
+          >
+            <Plus className="h-4 w-4" />
+            Paste JD
+          </button>
+        ) : null}
       </div>
 
       {showSetupBanner ? (
@@ -341,7 +349,9 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
             <p className="mt-1.5 text-dense text-ink-secondary">
               {activeFilters
                 ? 'Try widening your search or clearing active filters.'
-                : meta.emptyDescription}
+                : isDemo && isMatches
+                  ? 'Reset the demo to review the sample matches again.'
+                  : meta.emptyDescription}
             </p>
             <div className="mt-4">
               {activeFilters ? (
@@ -352,7 +362,7 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
                 >
                   Clear filters
                 </button>
-              ) : isMatches ? (
+              ) : isMatches && !isDemo ? (
                 <button
                   type="button"
                   onClick={() => setIsPasteOpen(true)}
@@ -399,7 +409,9 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div
+                    className={`flex shrink-0 items-center gap-2 ${isPipeline ? 'max-md:max-w-36 max-md:flex-wrap max-md:justify-end max-md:gap-1' : ''}`}
+                  >
                     {item.isStale ? (
                       <span className="rounded-sm bg-warning-tint px-1.5 py-0.5 text-label font-medium text-warning">
                         Stale
@@ -424,17 +436,20 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
                     )}
 
                     <span
-                      className={`hidden rounded-sm px-1.5 py-0.5 text-label font-medium sm:inline-block ${getStatusToneClasses(item.application.status)}`}
+                      className={`${isPipeline ? '' : 'hidden sm:inline-block'} rounded-sm px-1.5 py-0.5 text-label font-medium ${getStatusToneClasses(item.application.status)}`}
                     >
                       {formatStatusLabel(item.application.status)}
                     </span>
 
                     {item.application.followUpDate ? (
                       <span
-                        className={`hidden font-mono text-label tabular-nums md:inline-block ${
+                        className={`${isPipeline ? 'max-md:w-full max-md:text-right' : 'hidden md:inline-block'} font-mono text-label tabular-nums ${
                           overdue ? 'font-medium text-warning' : 'text-ink-secondary'
                         }`}
                       >
+                        {isPipeline && overdue ? (
+                          <span className="font-sans md:hidden">Overdue </span>
+                        ) : null}
                         {item.application.followUpDate}
                       </span>
                     ) : null}
@@ -506,11 +521,13 @@ export function JobsWorkspace({ view }: JobsWorkspaceProps) {
         onClose={() => setSelectedJobId(null)}
       />
 
-      <PasteJdModal
-        isOpen={isPasteOpen}
-        onClose={() => setIsPasteOpen(false)}
-        onSubmitted={handlePasteSubmitted}
-      />
+      {!isDemo ? (
+        <PasteJdModal
+          isOpen={isPasteOpen}
+          onClose={() => setIsPasteOpen(false)}
+          onSubmitted={handlePasteSubmitted}
+        />
+      ) : null}
     </div>
   );
 }

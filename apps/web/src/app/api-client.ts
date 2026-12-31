@@ -38,6 +38,12 @@ function getPathname(path: string): string {
 }
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  // Keep the literal Vite check here so the owner build omits the demo chunk.
+  if (import.meta.env.MODE === 'demo') {
+    const { demoRequest } = await import('../demo/request.js');
+    return demoRequest(path, options) as T;
+  }
+
   const { body, headers: initHeaders, onUnauthorized, ...rest } = options;
   const headers = new Headers(initHeaders);
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;

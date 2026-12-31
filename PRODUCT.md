@@ -30,6 +30,10 @@ Shortlist replaces fragmented spreadsheets, static HTML trackers, and scattered 
 - Daily workflow: reviewing discovery runs alongside manually pasted job descriptions, comparing each role against uploaded PDF resumes, checking for warning signs, and triaging roles through Saved, Pipeline, and Archive with follow-up dates.
 - Self-hosted setup: one-time owner account creation and direct configuration in Settings rather than a guided onboarding wizard.
 
+## Interactive preview
+
+The [static demo](docs/specs/demo-mode.md) lets prospective self-hosters explore a fictional workspace before setup. Changes stay in the current tab until refresh. Sample scores illustrate how to inspect a recommendation and its warning signs. Discovery, scoring and PDF processing require a self-hosted installation.
+
 ## Capabilities and Constraints
 
 - **Untrusted content & link safety:** Job descriptions and LLM outputs must render as plain text (never untrusted Markdown or raw HTML), and outbound links must be restricted to safe web URLs.

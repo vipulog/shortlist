@@ -20,7 +20,8 @@ Standards for unit, integration, and end-to-end tests in Shortlist. Tests are ju
   - Integration `globalSetup` runs migrations (`runMigrations({ direction: 'up', useTestDb: true })` from `apps/api/src/cli/migrate.ts`); `tests/e2e/global-setup.ts` also runs migrations for E2E.
   - Cover concurrency races (setup `409`, single-active run lock `409`, dual-index job upsert), rollback cleanup (failed DB write unlinks staged PDF), CSRF/auth enforcement, and status transition invariants (`applied_at`, `closed_at`, `follow_up_date`, events).
 - **E2E tests (`tests/e2e/**/*.spec.ts`):**
-  - Offline Playwright flows against the built API, Vite preview server, and local stub server.
+  - `pnpm test:e2e` exercises the owner build against the built API, Vite preview server, and local stub server.
+  - `pnpm test:e2e:demo` builds the static demo and runs `demo.spec.ts` separately with no API or database. Keep its request guard active through navigation, mutations, refresh and reset. Cover changes to shared workspace behavior in both builds when applicable.
   - Never use `waitForTimeout`; use web-first assertions and accessible role/label locators.
 
 ## ESLint Enforcement

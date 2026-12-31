@@ -127,6 +127,9 @@ jobs:
       - name: Run E2E smoke tests
         run: pnpm test:e2e
 
+      - name: Run standalone demo tests
+        run: pnpm test:e2e:demo
+
       - name: Upload Playwright artifacts
         if: failure()
         uses: actions/upload-artifact@v4

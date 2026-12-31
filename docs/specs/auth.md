@@ -1,5 +1,7 @@
 # Spec: Owner Authentication
 
+The following describes the owner build. See [interactive demo](demo-mode.md) for the separate static build and its supported actions.
+
 ## Goal
 
 Protect the single-owner Shortlist workspace with one-time setup, password login, PostgreSQL-backed cookie sessions, and immediate logout revocation.

@@ -1,9 +1,10 @@
 import { lazy } from 'react';
 
-export const SetupPage = lazy(async () => ({
+// Mark the auth loaders as pure so Vite can omit their chunks from the static demo.
+export const SetupPage = /* @__PURE__ */ lazy(async () => ({
   default: (await import('../features/auth/SetupPage.js')).SetupPage,
 }));
-export const LoginPage = lazy(async () => ({
+export const LoginPage = /* @__PURE__ */ lazy(async () => ({
   default: (await import('../features/auth/LoginPage.js')).LoginPage,
 }));
 export const JobsWorkspace = lazy(async () => ({

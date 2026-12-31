@@ -1,3 +1,4 @@
+import { isDemo } from '../../app/mode.js';
 import {
   splitTruncationSentinel,
   type FreehireSourceType,
@@ -128,36 +129,40 @@ export function RunsPage() {
         <div>
           <h1 className="text-page-title font-semibold text-ink">Runs</h1>
           <p className="mt-1 text-dense text-ink-secondary">
-            Discovery searches, scoring drains, token totals, and error logs.
+            {isDemo
+              ? 'Sample discovery history. Live searches and scoring are off in the demo.'
+              : 'Discovery searches, scoring drains, token totals, and error logs.'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={() => manualRunMutation.mutate()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-dense font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Play className="h-3.5 w-3.5" aria-hidden="true" />
-            Run Search
-          </button>
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={() => retryFailedMutation.mutate()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 text-dense font-medium text-ink transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            Retry failed scoring
-          </button>
-        </div>
+        {!isDemo ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => manualRunMutation.mutate()}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-dense font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              Run Search
+            </button>
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => retryFailedMutation.mutate()}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 text-dense font-medium text-ink transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Retry failed scoring
+            </button>
+          </div>
+        ) : null}
       </header>
 
       {preferences ? (
         <div className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface lg:min-h-[44px] lg:flex-row lg:items-stretch lg:divide-x lg:divide-y-0">
-          <dl className="grid flex-1 grid-cols-2 lg:flex lg:items-stretch">
-            <div className="flex items-center justify-between gap-3 border-b border-r border-border px-4 py-2.5 lg:border-b-0 lg:justify-start lg:gap-2">
+          <dl className="grid flex-1 sm:grid-cols-2 lg:flex lg:items-stretch">
+            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5 sm:border-r lg:border-b-0 lg:justify-start lg:gap-2">
               <dt className="text-label text-ink-secondary">Phrases</dt>
               <dd className="font-mono text-label font-semibold text-ink tabular-nums">
                 {formatNumber(preferences.targetSearchPhrases.length)}
@@ -171,7 +176,7 @@ export function RunsPage() {
                   .join(', ')}
               </dd>
             </div>
-            <div className="flex items-center justify-between gap-3 border-r border-border px-4 py-2.5 lg:justify-start lg:gap-2">
+            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5 sm:border-r sm:border-b-0 lg:justify-start lg:gap-2">
               <dt className="text-label text-ink-secondary">Window</dt>
               <dd className="whitespace-nowrap font-mono text-label font-medium text-ink tabular-nums">
                 {preferences.freehireOpenWithinDays}{' '}
@@ -196,7 +201,7 @@ export function RunsPage() {
             to="/settings"
             className="flex items-center justify-center whitespace-nowrap px-4 py-2 text-label font-medium text-accent transition-colors hover:bg-surface-subtle hover:text-accent-hover focus-visible:-outline-offset-2 lg:py-2.5"
           >
-            Edit settings
+            {isDemo ? 'View settings' : 'Edit settings'}
           </Link>
         </div>
       ) : preferencesQuery.isError ? (
@@ -221,7 +226,7 @@ export function RunsPage() {
               to="/settings"
               className="whitespace-nowrap text-dense font-medium text-accent transition-colors hover:text-accent-hover hover:underline"
             >
-              Edit settings
+              {isDemo ? 'View settings' : 'Edit settings'}
             </Link>
           </div>
         </div>
@@ -283,17 +288,20 @@ export function RunsPage() {
       ) : !runs || runs.length === 0 ? (
         <div className="rounded-lg border border-border bg-surface px-6 py-10 text-center">
           <p className="mx-auto max-w-[420px] text-body text-ink-secondary">
-            No discovery runs yet. Start a search to fetch matching postings and score pending jobs.
+            No discovery runs yet.
+            {!isDemo ? ' Start a search to fetch matching postings and score pending jobs.' : null}
           </p>
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={() => manualRunMutation.mutate()}
-            className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-dense font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Play className="h-3.5 w-3.5" aria-hidden="true" />
-            Run Search
-          </button>
+          {!isDemo ? (
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => manualRunMutation.mutate()}
+              className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-dense font-medium text-surface transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              Run Search
+            </button>
+          ) : null}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border bg-surface">
