@@ -86,7 +86,9 @@ All workspace commands live in `package.json`:
 
 ## Continuous integration
 
-The [CI workflow](.github/workflows/ci.yml) runs hygiene, verification and browser tests in parallel. Hygiene checks all tracked files against the 500 KB limit. Gitleaks scans commits since the PR base on pull requests and the full history reachable from HEAD on pushes and manual runs. Local pre-commit scans use the staged changes.
+The [CI workflow](.github/workflows/ci.yml) runs hygiene, verification and browser tests in parallel. Each new run for a pull request cancels superseded runs for that PR. Pushes and manual runs proceed independently.
+
+Hygiene checks all tracked files against the 500 KB limit. Gitleaks scans commits since the PR base on pull requests and the full history reachable from HEAD on pushes and manual runs. Local pre-commit scans use the staged changes.
 
 To reproduce CI hygiene locally with [prek](https://prek.j178.dev/), use a checkout with full history. For a PR, set `GITLEAKS_RANGE=origin/main..HEAD` after updating the base ref.
 
