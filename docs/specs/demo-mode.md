@@ -17,3 +17,7 @@ The separate static web build lets visitors try Shortlist without creating an ow
 Use the existing browser-safe contracts. Handle only GET for the fictional profile, job list and detail, summary, resumes, preferences and runs, and PATCH for applications. Validate filters and patches. Reject missing records, invalid inputs and unsupported operations locally. Never fall back to HTTP. Never include real resumes, postings, credentials or owner records in the fixtures.
 
 The built demo needs only static assets. Verify with the standalone Playwright suite without a database or API. Check isolation across tabs, refresh and reset, and fail on unexpected network activity.
+
+## Publishing
+
+The [CI workflow](../../.github/workflows/ci.yml) packages the static directory produced by `pnpm test:e2e:demo` on pushes and manual runs on `main`. Only the deployment job can publish to GitHub Pages. It depends on hygiene, verification and E2E success, serializes deployments and checks that the revision is still current before publishing. Pull requests never deploy. See [Pages setup and redeployment](../../README.md#publish-the-demo-on-github-pages).

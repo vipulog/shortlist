@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -130,6 +131,12 @@ jobs:
       - name: Run standalone demo tests
         run: pnpm test:e2e:demo
 
+      - name: Package the tested demo for Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/web/demo/dist
+
       - name: Upload Playwright artifacts
         if: failure()
         uses: actions/upload-artifact@v4
@@ -140,3 +147,33 @@ jobs:
             test-results/
           if-no-files-found: warn
           retention-days: 7
+
+  deploy-demo:
+    name: Deploy demo to GitHub Pages
+    needs: [hygiene, verify, e2e]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      # A slower earlier run can reach this job after a newer commit has deployed.
+      - name: Check the current main revision
+        id: main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy the tested demo
+        id: deployment
+        if: steps.main.outputs.sha == github.sha
+        uses: actions/deploy-pages@v5

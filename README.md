@@ -2,7 +2,7 @@
 
 Single-user, self-hosted web application for discovering job postings, scoring them against uploaded PDF resumes (default limit 5, configurable via `MAX_RESUMES`), recommending the best resume per job, and tracking applications through one status pipeline.
 
-[Try the interactive demo locally](#interactive-demo) or [set up your own workspace](#setup).
+**[Try the live demo](https://vipulog.github.io/shortlist/)** · [Run the demo locally](#interactive-demo) · [Set up your own workspace](#setup)
 
 ## Interactive demo
 
@@ -16,6 +16,14 @@ pnpm dev:demo
 Open the local URL printed by Vite. No PostgreSQL, API, account, PDF files or model credentials are required. Open **Backend Engineer** at Northstar Labs to see why a strong match can still have warning signs. Try choosing a resume, marking a job applied, and setting a follow-up. The jobs, resumes, scores and runs are fictional. Each tab has its own workspace. Refresh or select **Reset demo** to discard edits.
 
 Run **`pnpm build:demo`** to generate `apps/web/demo/dist/`, then **`pnpm preview:demo`** to preview it on port 4173. To host it, publish only the contents of that directory on a separate static hostname without an API proxy. Relative assets and hash routes such as `#/pipeline` work under a subdirectory without a rewrite rule. The standard build still requires owner authentication. See the [demo spec](docs/specs/demo-mode.md) for the supported actions.
+
+### Publish the demo on GitHub Pages
+
+1. In the repository, open **Settings → Pages → Build and deployment**. Set **Source** to **GitHub Actions**. The [CI workflow](.github/workflows/ci.yml) already handles publishing. No additional workflow, deployment branch or secrets are needed.
+2. Push to `main`. After hygiene, verification and both browser suites pass, the deployment job publishes only the tested `apps/web/demo/dist/` directory. Pull requests run checks only.
+3. Open the deployment URL in the completed **Actions → CI** run. Check that `#/pipeline` still opens after refreshing. For a fork, update the live demo link above to your Pages URL.
+
+To redeploy, select **Actions → CI → Run workflow** on `main`. This repeats all checks. The deployment job skips revisions superseded on `main`. If you use environment protection rules, allow `main` to deploy to `github-pages`.
 
 ## Stack
 
